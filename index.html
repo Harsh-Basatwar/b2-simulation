@@ -1,0 +1,3603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consensus Failure in a Decentralized Voting Platform</title>
+  <style>
+    :root {
+      --bg-page: #f6f8fa;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border: #d0d7de;
+      --border-strong: #94a3b8;
+      --text-primary: #111827;
+      --text-secondary: #374151;
+      --text-muted: #57606a;
+
+      --green-bg: #dcfce7;
+      --green-border: #16a34a;
+      --green-text: #14532d;
+
+      --red-bg: #fee2e2;
+      --red-border: #dc2626;
+      --red-text: #7f1d1d;
+
+      --amber-bg: #fef3c7;
+      --amber-border: #d97706;
+      --amber-text: #78350f;
+
+      --grey-bg: #e5e7eb;
+      --grey-border: #6b7280;
+      --grey-text: #374151;
+
+      --active-bg: #eff6ff;
+      --active-border: #1d4ed8;
+      --active-text: #1e3a8a;
+
+      --font-sans: Arial, Helvetica, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 32px 20px;
+    }
+
+    /* Header & Controls */
+    .top-header {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .header-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .header-meta-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 5px 8px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .scenario-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .scenario-label {
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-right: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .scenario-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    .scenario-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .scenario-btn.active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      color: var(--active-text);
+    }
+
+    .scenario-select-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .scenario-objective {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--active-border);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+    }
+
+    .unsafe-banner {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      color: var(--red-text);
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      border-radius: 2px;
+      display: none;
+    }
+
+    .unsafe-banner.visible {
+      display: block;
+    }
+
+    .controls-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background: #1f2937;
+      border-color: #111827;
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: #374151;
+    }
+
+    button.btn-action-green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    button.btn-action-green:hover:not(:disabled) {
+      background: #bbf7d0;
+    }
+
+    button.btn-action-red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    button.btn-action-red:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    select, input[type="text"] {
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: var(--font-sans);
+      background: var(--bg-panel);
+      color: var(--text-primary);
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 2px;
+      color: var(--text-primary);
+    }
+
+    /* Architecture & PBFT Flow Strip */
+    .arch-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+
+    .section-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .section-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .arch-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 8px;
+    }
+
+    .pbft-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .pbft-params {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .param-chip {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 3px 7px;
+      color: var(--text-primary);
+    }
+
+    .param-chip.unsafe {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+      font-weight: 700;
+    }
+
+    .pbft-stages {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .stage-box {
+      border: 1px solid var(--border);
+      background: var(--bg-page);
+      border-radius: 2px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stage-box.active {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      color: var(--active-text);
+    }
+
+    .stage-box.success {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .stage-box.pending {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    .stage-box.rejected {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .stage-arrow {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    /* Main 3-Column Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 295px 1fr 350px;
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1180px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Left Panel: Voting App */
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 700;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+
+    .full-width {
+      width: 100%;
+    }
+
+    .candidate-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .candidate-option {
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-page);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .candidate-option.selected {
+      background: var(--active-bg);
+      border-color: var(--active-border);
+      color: var(--active-text);
+    }
+
+    .verification-box {
+      border: 1px solid var(--border);
+      background: var(--bg-page);
+      border-radius: 3px;
+      padding: 9px 10px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .verification-title {
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 11.5px;
+    }
+
+    .kv-key {
+      color: var(--text-muted);
+    }
+
+    .kv-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .sim-disclaimer {
+      margin-top: auto;
+      padding-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Center Panel: Network SVG */
+    .network-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+      border: 1px solid #1f2937;
+    }
+
+    .network-svg-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: #fcfcfd;
+      border-radius: 3px;
+      padding: 6px;
+    }
+
+    svg#network-svg {
+      width: 100%;
+      height: auto;
+      max-height: 430px;
+      display: block;
+    }
+
+    /* Right Panel: Consensus Status & Explanation */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .metric-cell {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 6px 8px;
+      background: var(--bg-page);
+    }
+
+    .metric-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      letter-spacing: 0.02em;
+    }
+
+    .metric-value {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .badge-ok { color: var(--green-text); background: var(--green-bg); border-color: var(--green-border); }
+    .badge-warn { color: var(--amber-text); background: var(--amber-bg); border-color: var(--amber-border); }
+    .badge-bad { color: var(--red-text); background: var(--red-bg); border-color: var(--red-border); }
+    .badge-muted { color: var(--grey-text); background: var(--grey-bg); border-color: var(--grey-border); }
+
+    .decision-reason {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      background: var(--bg-subtle);
+      padding: 7px 9px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .explanation-box {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 9px 10px;
+      background: var(--bg-page);
+      flex: 1;
+    }
+
+    .explanation-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    .exp-item {
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .exp-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .exp-label {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Bottom Audit & Log Grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 1000px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tally-row {
+      margin-bottom: 10px;
+    }
+
+    .tally-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+
+    .tally-bar-bg {
+      height: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .tally-bar-fill {
+      height: 100%;
+      background: #334155;
+      transition: width 0.25s ease;
+    }
+
+    .tally-bar-fill.cand-b {
+      background: #1d4ed8;
+    }
+
+    .audit-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      margin-bottom: 8px;
+    }
+
+    .audit-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 2px;
+    }
+
+    .fork-tally-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      padding: 8px;
+      border-radius: 2px;
+      color: var(--red-text);
+      font-size: 12px;
+    }
+
+    /* Event Log */
+    .event-log {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      height: 225px;
+      overflow-y: auto;
+      padding: 6px 8px;
+    }
+
+    .log-entry {
+      padding: 3px 4px;
+      border-bottom: 1px solid #eef0f2;
+      line-height: 1.4;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    .log-ok { color: var(--green-text); background: #f0fdf4; }
+    .log-warn { color: var(--amber-text); background: #fffbeb; }
+    .log-bad { color: var(--red-text); background: #fef2f2; }
+    .log-info { color: var(--text-primary); }
+
+    /* Replicated Ledgers */
+    .ledgers-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .ledgers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 1050px) {
+      .ledgers-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .ledgers-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ledger-col {
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ledger-col-header {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ledger-sync-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 5px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .ledger-blocks {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .block-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green-border);
+      border-radius: 2px;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .block-card.genesis {
+      border-left-color: var(--border-strong);
+      background: #fafafa;
+    }
+
+    .block-card.forked {
+      border-left-color: var(--red-border);
+      background: #fef2f2;
+    }
+
+    .block-card-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: var(--text-primary);
+    }
+
+    .block-field {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Reference Section */
+    .reference-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 14px 16px;
+    }
+
+    .ref-subblock {
+      margin-bottom: 18px;
+    }
+
+    .ref-subblock:last-child {
+      margin-bottom: 0;
+    }
+
+    .ref-subblock h3 {
+      margin: 0 0 8px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.compare-table th,
+    table.compare-table td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.compare-table th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    table.compare-table tr.highlight-row td {
+      background: #f0fdf4;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .glossary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .glossary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .glossary-card {
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 8px 10px;
+      background: var(--bg-page);
+      font-size: 12px;
+    }
+
+    .glossary-term {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .conclusion-box {
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid #1f2937;
+      background: var(--bg-subtle);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- TOP HEADER & CONTROLS -->
+    <header class="top-header">
+      <div class="header-title-row">
+        <div>
+          <h1>Consensus Failure in a Decentralized Voting Platform</h1>
+          <p class="subtitle">
+            Interactive educational simulation demonstrating Practical Byzantine Fault Tolerance (PBFT), quorum guarantees, network partitions, Byzantine faults, and application validation in permissioned blockchain voting.
+          </p>
+        </div>
+        <div class="header-meta-badge">
+          Deterministic Lab Model | n = 4, f = 1, Quorum = 2f + 1 = 3
+        </div>
+      </div>
+
+      <div class="scenario-bar" role="group" aria-label="Scenario Selector">
+        <span class="scenario-label">Select Scenario:</span>
+        <button class="scenario-btn active" data-scenario="normal">1. Normal Consensus</button>
+        <button class="scenario-btn" data-scenario="partition">2. Network Partition</button>
+        <button class="scenario-btn" data-scenario="byzantine">3. Byzantine Validator</button>
+        <button class="scenario-btn" data-scenario="double_vote">4. Double Voting</button>
+        <button class="scenario-btn" data-scenario="conflict">5. Conflicting Transactions</button>
+        <button class="scenario-btn" data-scenario="quorum_failure">6. Quorum Failure</button>
+        <div class="scenario-select-wrap">
+          <label for="scenario-select">Jump:</label>
+          <select id="scenario-select" aria-label="Scenario Dropdown">
+            <option value="normal">1. Normal Consensus</option>
+            <option value="partition">2. Network Partition</option>
+            <option value="byzantine">3. Byzantine Validator</option>
+            <option value="double_vote">4. Double Voting</option>
+            <option value="conflict">5. Conflicting Transactions</option>
+            <option value="quorum_failure">6. Quorum Configuration Failure</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="scenario-objective" id="scenario-objective"></div>
+
+      <div class="unsafe-banner" id="unsafe-banner">
+        UNSAFE DEMONSTRATION — INVALID PBFT BEHAVIOR: Required quorum is misconfigured to 2 (&lt; 2f + 1 = 3). Disjoint validator subsets can finalize conflicting blocks, violating consensus safety!
+      </div>
+
+      <div class="controls-toolbar">
+        <div class="controls-left">
+          <button class="btn btn-primary" id="btn-run">Run Simulation</button>
+          <button class="btn" id="btn-next">Next Step</button>
+          <button class="btn" id="btn-pause" disabled>Pause</button>
+          <button class="btn btn-action-green" id="btn-restore-network" disabled>Restore Network</button>
+          <button class="btn btn-action-red" id="btn-restore-quorum" disabled>Restore Quorum (3) &amp; Checkpoint</button>
+          <button class="btn" id="btn-reset">Reset Simulation</button>
+        </div>
+        <div class="controls-right">
+          <label for="speed-select" style="font-size:12px; font-weight:600; color:var(--text-secondary);">Animation Speed:</label>
+          <select id="speed-select">
+            <option value="0.5">0.5x (Slow)</option>
+            <option value="1" selected>1x (Normal)</option>
+            <option value="2">2x (Fast)</option>
+          </select>
+          <span class="step-counter" id="step-counter">Step 0 / 5</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ARCHITECTURE FLOW & PBFT PARAMETERS -->
+    <section class="arch-panel">
+      <div class="section-header-row">
+        <h2 class="section-title">System Architecture &amp; Consensus Pipeline</h2>
+        <span class="section-note">
+          Distinction: Citizen action casts a verified ballot; Validator action orders transactions and approves a block.
+        </span>
+      </div>
+
+      <div class="arch-svg-wrap">
+        <svg id="arch-svg" viewBox="0 0 1120 96" style="width:100%; min-width:760px; height:auto; display:block;" aria-label="Voting Architecture Pipeline">
+          <defs>
+            <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"></path>
+            </marker>
+          </defs>
+          <!-- Citizen vs Validator Group Brackets -->
+          <rect x="6" y="4" width="454" height="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" rx="2"></rect>
+          <text x="233" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">
+            CITIZEN ACTION: CASTING A BALLOT (PRIVATE CLIENT &amp; VERIFICATION)
+          </text>
+
+          <rect x="480" y="4" width="634" height="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" rx="2"></rect>
+          <text x="797" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">
+            VALIDATOR ACTION: APPROVING A BLOCK &amp; RECORDING LEDGER STATE
+          </text>
+
+          <!-- 7 Connected Architecture Nodes -->
+          <g id="arch-node-voter" class="arch-step">
+            <rect x="8" y="36" width="132" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="74" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Voter</text>
+            <text x="74" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">Anonymous Credential</text>
+          </g>
+          <line x1="140" y1="62" x2="165" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-verification" class="arch-step">
+            <rect x="168" y="36" width="136" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="236" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Verification</text>
+            <text x="236" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">Identity &amp; Duplicate Check</text>
+          </g>
+          <line x1="304" y1="62" x2="327" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-transaction" class="arch-step">
+            <rect x="330" y="36" width="130" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="395" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Transaction</text>
+            <text x="395" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">Nullifier + Sealed Ballot</text>
+          </g>
+          <line x1="460" y1="62" x2="483" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-validators" class="arch-step">
+            <rect x="486" y="36" width="138" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="555" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Validators</text>
+            <text x="555" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">V1, V2, V3, V4 Nodes</text>
+          </g>
+          <line x1="624" y1="62" x2="647" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-consensus" class="arch-step">
+            <rect x="650" y="36" width="138" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="719" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Consensus</text>
+            <text x="719" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">PBFT Quorum Agreement</text>
+          </g>
+          <line x1="788" y1="62" x2="811" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-blockchain" class="arch-step">
+            <rect x="814" y="36" width="138" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="883" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Blockchain</text>
+            <text x="883" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">Replicated Hash Chain</text>
+          </g>
+          <line x1="952" y1="62" x2="975" y2="62" stroke="#475569" stroke-width="1.5" marker-end="url(#arch-arrow)"></line>
+
+          <g id="arch-node-tally" class="arch-step">
+            <rect x="978" y="36" width="136" height="52" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"></rect>
+            <text x="1046" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">Election Tally</text>
+            <text x="1046" y="74" text-anchor="middle" font-size="10.5" fill="#4b5563">Provisional Audit Totals</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="pbft-strip">
+        <div class="pbft-params">
+          <span class="param-chip">Total Validators: <strong>n = 4</strong></span>
+          <span class="param-chip">Max Tolerated Byzantine: <strong>f = 1</strong></span>
+          <span class="param-chip">Formula: <strong>n &ge; 3f + 1</strong> (4 &ge; 4)</span>
+          <span class="param-chip" id="quorum-chip">Required Commit Quorum: <strong>2f + 1 = 3</strong></span>
+        </div>
+
+        <div class="pbft-stages" aria-label="PBFT Consensus Stages">
+          <span class="stage-box" data-stage="Request">1. Request</span>
+          <span class="stage-arrow">&rarr;</span>
+          <span class="stage-box" data-stage="Pre-prepare">2. Pre-prepare</span>
+          <span class="stage-arrow">&rarr;</span>
+          <span class="stage-box" data-stage="Prepare">3. Prepare</span>
+          <span class="stage-arrow">&rarr;</span>
+          <span class="stage-box" data-stage="Commit">4. Commit</span>
+          <span class="stage-arrow">&rarr;</span>
+          <span class="stage-box" data-stage="Finalization">5. Finalization</span>
+        </div>
+      </div>
+      <div class="section-note" style="margin-top:6px;">
+        Notice: Simplified PBFT educational demonstration (conceptual message flow for academic explanation), not a complete production implementation with automated view-change or threshold cryptography.
+      </div>
+    </section>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <main class="main-grid">
+      <!-- LEFT: VOTING APPLICATION -->
+      <section class="panel" aria-label="Voting Application">
+        <div class="panel-header">
+          <h2>Voting Application</h2>
+          <span class="panel-sub">Client Device</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="voter-select">Anonymous Voting Credential (5 Fictional Voters)</label>
+          <select id="voter-select" class="full-width"></select>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Select Candidate</span>
+          <div class="candidate-options">
+            <label class="candidate-option selected" id="opt-cand-a">
+              <input type="radio" name="candidate" value="A" checked />
+              <span>Candidate A</span>
+            </label>
+            <label class="candidate-option" id="opt-cand-b">
+              <input type="radio" name="candidate" value="B" />
+              <span>Candidate B</span>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary full-width" id="btn-submit-vote">Submit Vote</button>
+
+        <div class="verification-box">
+          <div class="verification-title">Identity &amp; Duplicate-Vote Verification</div>
+          <div class="kv-row">
+            <span class="kv-key">Credential Proof:</span>
+            <span class="kv-val" id="verif-cred">Waiting</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Anon. Nullifier:</span>
+            <span class="kv-val" id="verif-nullifier">—</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Sealed Ballot Digest:</span>
+            <span class="kv-val" id="verif-seal">—</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Registry Check:</span>
+            <span class="kv-val" id="verif-status">Ready</span>
+          </div>
+        </div>
+
+        <div class="sim-disclaimer">
+          <strong>Simulated Privacy &amp; Authentication:</strong> Cryptographic signatures, blind credentials, and sealed ballots are simulated (not production-grade). Public ledgers and logs never link a voter's identity to their candidate choice.
+        </div>
+      </section>
+
+      <!-- CENTER: INTERACTIVE VALIDATOR NETWORK DIAGRAM -->
+      <section class="panel" aria-label="Validator Network Diagram">
+        <div class="panel-header">
+          <h2>Validator Network &amp; Message Exchange</h2>
+          <span class="panel-sub" id="network-topology-label">Connected Mesh (4/4 Online)</span>
+        </div>
+
+        <div class="network-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--green-bg); border-color:var(--green-border);"></span> Honest / Committed</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--red-bg); border-color:var(--red-border);"></span> Malicious / Rejected</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--amber-bg); border-color:var(--amber-border);"></span> Pending / Conflict</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--grey-bg); border-color:var(--grey-border);"></span> Disconnected / Partition</span>
+        </div>
+
+        <div class="network-svg-container">
+          <svg id="network-svg" viewBox="0 0 640 430" aria-label="PBFT 4-Validator Network Diagram">
+            <defs>
+              <marker id="edge-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"></path>
+              </marker>
+              <marker id="edge-arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"></path>
+              </marker>
+              <marker id="edge-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"></path>
+              </marker>
+            </defs>
+
+            <!-- Communication Links Layer -->
+            <g id="svg-links-layer"></g>
+
+            <!-- Partition Line Layer -->
+            <g id="svg-partition-layer" style="display:none;">
+              <line x1="10" y1="215" x2="630" y2="215" stroke="#dc2626" stroke-width="2" stroke-dasharray="7 5"></line>
+              <rect x="195" y="203" width="250" height="24" rx="2" fill="#fee2e2" stroke="#dc2626" stroke-width="1"></rect>
+              <text x="320" y="219" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">
+                NETWORK PARTITION (LINKS BROKEN)
+              </text>
+            </g>
+
+            <!-- Validator Nodes Layer -->
+            <g id="svg-nodes-layer"></g>
+
+            <!-- Animated Message Dots Layer -->
+            <g id="svg-packets-layer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- RIGHT: CONSENSUS STATUS & EXPLANATION -->
+      <section class="panel" aria-label="Consensus Status">
+        <div class="panel-header">
+          <h2>Consensus Status &amp; Analysis</h2>
+          <span class="panel-sub" id="active-tx-badge">No Active Tx</span>
+        </div>
+
+        <div class="status-grid">
+          <div class="metric-cell">
+            <div class="metric-label">Current Phase</div>
+            <div class="metric-value" id="stat-phase">Idle</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Matching Approvals</div>
+            <div class="metric-value" id="stat-approvals">0 / 3</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Required Quorum</div>
+            <div class="metric-value" id="stat-quorum">3 (2f + 1)</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Transaction Status</div>
+            <div class="metric-value" id="stat-tx-status">Idle</div>
+          </div>
+          <div class="metric-cell" id="cell-safety">
+            <div class="metric-label">Safety Status</div>
+            <div class="metric-value" id="stat-safety">Intact</div>
+          </div>
+          <div class="metric-cell" id="cell-liveness">
+            <div class="metric-label">Liveness Status</div>
+            <div class="metric-value" id="stat-liveness">Active</div>
+          </div>
+        </div>
+
+        <div class="decision-reason" id="decision-reason">
+          <strong>Decision Reason:</strong> Ready to begin simulation. Click <em>Run Simulation</em>, <em>Next Step</em>, or <em>Submit Vote</em>.
+        </div>
+
+        <div class="explanation-box">
+          <h3>Interactive Learning Explanation</h3>
+          <div class="exp-item"><span class="exp-label">What just happened?</span> <span id="exp-what"></span></div>
+          <div class="exp-item"><span class="exp-label">Why did it happen?</span> <span id="exp-why"></span></div>
+          <div class="exp-item"><span class="exp-label">Effect on consensus:</span> <span id="exp-consensus"></span></div>
+          <div class="exp-item"><span class="exp-label">Effect on the election:</span> <span id="exp-election"></span></div>
+          <div class="exp-item"><span class="exp-label">Prevention / resolution:</span> <span id="exp-resolution"></span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ELECTION RESULTS & EVENT LOG -->
+    <section class="bottom-grid">
+      <div class="panel" aria-label="Election Results and Audit">
+        <div class="panel-header">
+          <h2>Election Results &amp; Audit</h2>
+          <span class="panel-sub" id="tally-certification-label">Provisional Aggregate Totals (Not Final Certified Result)</span>
+        </div>
+
+        <div class="tally-row">
+          <div class="tally-header">
+            <span>Candidate A (Provisional Committed Count)</span>
+            <span id="tally-a-val">0 votes</span>
+          </div>
+          <div class="tally-bar-bg">
+            <div class="tally-bar-fill" id="tally-a-bar" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="tally-row">
+          <div class="tally-header">
+            <span>Candidate B (Provisional Committed Count)</span>
+            <span id="tally-b-val">0 votes</span>
+          </div>
+          <div class="tally-bar-bg">
+            <div class="tally-bar-fill cand-b" id="tally-b-bar" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div id="fork-tally-box" class="fork-tally-compare" style="display:none;">
+          <div><strong>Group 1 (V1, V2) Provisional Tally:</strong><br /><span id="fork-tally-g1"></span></div>
+          <div><strong>Group 2 (V3, V4) Provisional Tally:</strong><br /><span id="fork-tally-g2"></span></div>
+        </div>
+
+        <div class="audit-stats">
+          <div class="metric-cell">
+            <div class="metric-label">Committed</div>
+            <div class="metric-value" id="audit-committed">0</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Pending</div>
+            <div class="metric-value" id="audit-pending">0</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Rejected</div>
+            <div class="metric-value" id="audit-rejected">0</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-label">Ledger Sync</div>
+            <div class="metric-value" id="audit-sync">Synced</div>
+          </div>
+        </div>
+
+        <div class="audit-note">
+          <strong>Provisional vs. Final Election Result:</strong> Provisional totals reflect only ballots committed to finalized blocks (pending and rejected transactions are excluded). Final election certification requires poll closure, full network recovery, zero unresolved forks, and external procedural audit.
+        </div>
+      </div>
+
+      <div class="panel" aria-label="Deterministic Event Log">
+        <div class="panel-header">
+          <h2>System Event Log</h2>
+          <span class="panel-sub">Monospace Audit Trace (No Voter-to-Candidate Links)</span>
+        </div>
+        <div class="event-log" id="event-log" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- REPLICATED BLOCKCHAIN LEDGERS -->
+    <section class="ledgers-panel" aria-label="Replicated Blockchain Ledgers">
+      <div class="section-header-row">
+        <h2 class="section-title">Replicated Blockchain Ledgers (Per Validator Node)</h2>
+        <span class="section-note">
+          Short block hashes &amp; prev-hashes show cryptographic chaining. Only anonymous nullifiers &amp; sealed digests are recorded publicly.
+        </span>
+      </div>
+      <div class="ledgers-grid" id="ledgers-grid"></div>
+    </section>
+
+    <!-- EDUCATIONAL REFERENCE SECTION -->
+    <section class="reference-panel" aria-label="Educational Reference and Concepts">
+      <div class="ref-subblock">
+        <h3>Why PBFT for Permissioned Voting? — Consensus Comparison</h3>
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Consensus Mechanism</th>
+              <th>Network Model</th>
+              <th>Fault Model</th>
+              <th>Finality</th>
+              <th>Energy &amp; Latency</th>
+              <th>Suitability for Institutional Voting</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <td><strong>PBFT (Used in Simulation)</strong></td>
+              <td>Permissioned (known validator identities)</td>
+              <td>Byzantine faults up to <em>f</em> where <em>n &ge; 3f + 1</em></td>
+              <td><strong>Deterministic &amp; Immediate</strong> (no forks once quorum commits)</td>
+              <td>Low energy; low latency for small consortia (<em>n</em> = 4–20)</td>
+              <td><strong>High suitability:</strong> Independent election bodies act as known validators and achieve instant finality without energy waste.</td>
+            </tr>
+            <tr>
+              <td><strong>Proof of Work (PoW)</strong></td>
+              <td>Permissionless (open participation)</td>
+              <td>Computational majority (&lt; 50% hash power malicious)</td>
+              <td>Probabilistic (temporary forks possible; must wait multiple blocks)</td>
+              <td>Very high electricity cost; high confirmation latency</td>
+              <td><strong>Unsuitable:</strong> Wasteful computation, probabilistic forks confuse ballot finality, and anonymous miners lack institutional accountability.</td>
+            </tr>
+            <tr>
+              <td><strong>Proof of Stake (PoS)</strong></td>
+              <td>Usually permissionless (stake-weighted)</td>
+              <td>Economic majority (&lt; 1/3 malicious stake)</td>
+              <td>Economic / checkpoint finality</td>
+              <td>Low energy; moderate complexity</td>
+              <td><strong>Less suitable:</strong> Ties voting authority to financial token ownership rather than equal oversight by independent civic institutions.</td>
+            </tr>
+            <tr>
+              <td><strong>Raft</strong></td>
+              <td>Permissioned (trusted cluster)</td>
+              <td>Crash faults only (<em>n &ge; 2f + 1</em>); fails on malicious nodes</td>
+              <td>Immediate (leader-driven log replication)</td>
+              <td>Very low latency and overhead</td>
+              <td><strong>Insufficient:</strong> Assumes all validators are honest. A single compromised or malicious election validator could forge or split state.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ref-subblock">
+        <h3>Key Concepts &amp; Contextual Definitions</h3>
+        <div class="glossary-grid">
+          <div class="glossary-card">
+            <div class="glossary-term">Distributed Ledger</div>
+            A shared, append-only database replicated across multiple independent computers so no single institution holds sole control over the record.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Permissioned Blockchain</div>
+            A blockchain network where only authorized, vetted organizations (e.g., election commission, auditors, universities) are permitted to operate validator nodes.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Validator Node</div>
+            An authorized server operated by a participating institution that verifies transactions, participates in consensus voting, and stores a copy of the ledger.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Consensus</div>
+            The protocol by which distributed validator nodes agree on the exact order and validity of transactions despite network delays or node failures.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Byzantine Fault Tolerance</div>
+            The ability of a distributed system to continue operating correctly even when some nodes behave arbitrarily, send conflicting messages, or act maliciously.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">PBFT (Practical Byzantine Fault Tolerance)</div>
+            A consensus protocol using Request, Pre-prepare, Prepare, and Commit phases that achieves deterministic finality across <em>n &ge; 3f + 1</em> validators.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Quorum</div>
+            The minimum number of matching validator approvals required to safely advance or finalize a state decision (in PBFT, <em>2f + 1</em> = 3 out of 4).
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Network Partition</div>
+            A communication failure that splits nodes into disconnected groups, preventing cross-group consensus messages from arriving.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Safety</div>
+            The guarantee that two honest validators never commit conflicting blocks at the same ledger height ("nothing bad happens").
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Liveness</div>
+            The guarantee that valid transactions submitted by honest clients eventually make progress and get committed ("something good eventually happens").
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Transaction Ordering</div>
+            Assigning a canonical, globally agreed sequence to concurrent transactions so every validator executes conflicting inputs in the exact same order.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Double Voting</div>
+            An attempt to cast more than one ballot using the same voter eligibility credential; prevented by deterministic nullifier tracking in application validation.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Cryptographic Hashing</div>
+            A one-way deterministic math function mapping block data to a fixed-length digest; any tampering alters the block hash and breaks subsequent links.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Digital Signatures</div>
+            Cryptographic proofs allowing validators to authenticate who sent a vote or consensus message and confirm it was not altered in transit (simulated here).
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Finality</div>
+            The point at which a committed block becomes irreversible under consensus rules, ensuring a recorded ballot cannot be silently undone.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Ledger Synchronization</div>
+            The process by which reconnected or recovering validators verify checkpoints and fetch missed blocks so every honest ledger matches identically.
+          </div>
+          <div class="glossary-card">
+            <div class="glossary-term">Auditability</div>
+            The ability for observers and auditors to independently verify block hash chains, quorum records, and aggregate counts without violating ballot secrecy.
+          </div>
+        </div>
+      </div>
+
+      <div class="ref-subblock">
+        <h3>Scope &amp; Security Conclusion</h3>
+        <div class="conclusion-box">
+          <strong>What Blockchain Consensus Does — and Does Not — Solve:</strong>
+          Consensus protects <em>agreement on recorded data</em> across independent validators so no single authority can alter committed election records undetected. However, consensus alone <strong>cannot independently guarantee</strong> initial voter eligibility (which depends on trusted identity registries), ballot secrecy (which requires privacy cryptography such as blind signatures, mixnets, or zero-knowledge proofs), or the security of voter devices and physical polling environments against malware or coercion.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+       * 1. DETERMINISTIC CRYPTOGRAPHIC HELPERS (NO Math.random)
+       * ========================================================================= */
+      function fnvHex(str, seedOffset) {
+        let h = (0x811c9dc5 ^ (seedOffset || 0)) >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h.toString(16).padStart(8, "0");
+      }
+
+      function shortHash(input) {
+        return "0x" + fnvHex(input, 0x1357);
+      }
+
+      function computeNullifier(credId) {
+        return "nul_" + fnvHex("NULLIFIER|" + credId, 0x9e37);
+      }
+
+      function computeSeal(txId, credId, candidate, nonce) {
+        return "seal_" + fnvHex("SEAL|" + txId + "|" + credId + "|" + candidate + "|" + (nonce || 1), 0x2468);
+      }
+
+      function computeBlockHash(height, prevHash, txId, nullifier, seal, branchTag) {
+        const raw = [height, prevHash, txId, nullifier, seal, branchTag || "MAIN"].join("|");
+        return shortHash(raw);
+      }
+
+      /* =========================================================================
+       * 2. STATIC DOMAIN DEFINITIONS
+       * ========================================================================= */
+      const VOTERS = [
+        { id: "VOT-1", label: "Voter 1 (Citizen #101) — CRED-8410", credId: "CRED-8410" },
+        { id: "VOT-2", label: "Voter 2 (Citizen #102) — CRED-3924", credId: "CRED-3924" },
+        { id: "VOT-3", label: "Voter 3 (Citizen #103) — CRED-7158", credId: "CRED-7158" },
+        { id: "VOT-4", label: "Voter 4 (Citizen #104) — CRED-5062", credId: "CRED-5062" },
+        { id: "VOT-5", label: "Voter 5 (Citizen #105) — CRED-1693", credId: "CRED-1693" }
+      ];
+
+      const VALIDATOR_META = [
+        { id: "V1", org: "Election Authority", role: "PRIMARY", x: 16, y: 20 },
+        { id: "V2", org: "Independent Auditor", role: "REPLICA", x: 369, y: 20 },
+        { id: "V3", org: "Academic Institution", role: "REPLICA", x: 16, y: 278 },
+        { id: "V4", org: "Technical Authority", role: "REPLICA", x: 369, y: 278 }
+      ];
+
+      const LINKS = [
+        { id: "V1-V2", a: "V1", b: "V2", x1: 271, y1: 86, x2: 369, y2: 86, crossPartition: false },
+        { id: "V3-V4", a: "V3", b: "V4", x1: 271, y1: 344, x2: 369, y2: 344, crossPartition: false },
+        { id: "V1-V3", a: "V1", b: "V3", x1: 143.5, y1: 152, x2: 143.5, y2: 278, crossPartition: true },
+        { id: "V2-V4", a: "V2", b: "V4", x1: 496.5, y1: 152, x2: 496.5, y2: 278, crossPartition: true },
+        { id: "V1-V4", a: "V1", b: "V4", x1: 252, y1: 152, x2: 388, y2: 278, crossPartition: true },
+        { id: "V2-V3", a: "V2", b: "V3", x1: 388, y1: 152, x2: 252, y2: 278, crossPartition: true }
+      ];
+
+      const SCENARIO_CONFIG = {
+        normal: {
+          title: "Scenario 1 — Normal Consensus",
+          objective: "Objective: All four validators are honest and connected. Submit a valid ballot and observe PBFT quorum agreement updating all replicated ledgers.",
+          defaultCred: "CRED-8410",
+          defaultCandidate: "A"
+        },
+        partition: {
+          title: "Scenario 2 — Network Partition",
+          objective: "Objective: Network splits into {V1, V2} and {V3, V4}. Each side collects only 2 approvals (< quorum 3). Observe liveness halting to protect safety, then click Restore Network.",
+          defaultCred: "CRED-3924",
+          defaultCandidate: "B"
+        },
+        byzantine: {
+          title: "Scenario 3 — Byzantine Validator",
+          objective: "Objective: V4 becomes malicious and sends conflicting/forged messages. Honest validators V1, V2, and V3 reach quorum 3 and commit the valid block.",
+          defaultCred: "CRED-7158",
+          defaultCandidate: "A"
+        },
+        double_vote: {
+          title: "Scenario 4 — Double Voting",
+          objective: "Objective: Submit a valid ballot, then attempt to vote again with the same anonymous credential. Application validation blocks the duplicate without changing vote totals.",
+          defaultCred: "CRED-8410",
+          defaultCandidate: "A"
+        },
+        conflict: {
+          title: "Scenario 5 — Conflicting Transactions",
+          objective: "Objective: Two competing ballots using the same credential arrive before either commits. Consensus establishes canonical ordering; validation accepts the first and rejects the second.",
+          defaultCred: "CRED-5062",
+          defaultCandidate: "A"
+        },
+        quorum_failure: {
+          title: "Scenario 6 — Quorum Configuration Failure",
+          objective: "Objective: Quorum is unsafely misconfigured to 2 during a partition. Observe two isolated groups finalizing conflicting blocks, then restore Quorum=3 and reset to the verified checkpoint.",
+          defaultCred: "CRED-1693",
+          defaultCandidate: "A"
+        }
+      };
+
+      /* =========================================================================
+       * 3. SIMULATION STATE & GENESIS HELPERS
+       * ========================================================================= */
+      let state = {};
+      let autoPlayTimer = null;
+      let packetRafId = null;
+      let activePackets = []; // { from, to, color, blocked, startTime, duration }
+      let lastTickTime = null;
+      let packetClock = 0;
+
+      function makeGenesisBlock() {
+        const prev = "0x00000000";
+        const hash = computeBlockHash(0, prev, "GENESIS", "—", "—", "GENESIS");
+        return {
+          height: 0,
+          txId: "GENESIS",
+          nullifier: "—",
+          seal: "—",
+          prevHash: prev,
+          hash: hash,
+          candidate: null,
+          forked: false,
+          label: "Genesis Block"
+        };
+      }
+
+      function makeBaselineBlock1(credId, candidate, txId) {
+        const g = makeGenesisBlock();
+        const nul = computeNullifier(credId);
+        const seal = computeSeal(txId, credId, candidate, 1);
+        const hash = computeBlockHash(1, g.hash, txId, nul, seal, "MAIN");
+        return {
+          height: 1,
+          txId: txId,
+          nullifier: nul,
+          seal: seal,
+          prevHash: g.hash,
+          hash: hash,
+          candidate: candidate,
+          forked: false,
+          label: "Verified Checkpoint"
+        };
+      }
+
+      function createFreshValidators(initialBlocks, partitioned, maliciousId) {
+        return VALIDATOR_META.map(meta => {
+          const isMal = maliciousId === meta.id;
+          let status = "honest";
+          if (isMal) status = "malicious";
+          else if (partitioned) status = "disconnected";
+          return {
+            id: meta.id,
+            org: meta.org,
+            role: meta.role,
+            status: status,
+            phase: "Idle",
+            prepareCount: 0,
+            commitCount: 0,
+            ledger: initialBlocks.map(b => ({ ...b }))
+          };
+        });
+      }
+
+      function initScenarioState(scenarioId) {
+        stopTimers();
+        clearPackets();
+
+        const cfg = SCENARIO_CONFIG[scenarioId];
+        const genesis = makeGenesisBlock();
+        let initialBlocks = [genesis];
+        let spentNullifiers = new Set();
+        let tallyA = 0;
+        let tallyB = 0;
+        let txCounter = 100;
+        let partitioned = false;
+        let maliciousId = null;
+        let quorum = 3;
+        let checkpointHeight = 0;
+
+        if (scenarioId === "partition") {
+          partitioned = true;
+          const b1 = makeBaselineBlock1("CRED-1693", "A", "TX-100");
+          initialBlocks = [genesis, b1];
+          spentNullifiers.add(b1.nullifier);
+          tallyA = 1;
+          txCounter = 200;
+          checkpointHeight = 1;
+        } else if (scenarioId === "byzantine") {
+          maliciousId = "V4";
+          txCounter = 300;
+        } else if (scenarioId === "double_vote") {
+          txCounter = 400;
+        } else if (scenarioId === "conflict") {
+          txCounter = 500;
+        } else if (scenarioId === "quorum_failure") {
+          partitioned = true;
+          quorum = 2;
+          const b1 = makeBaselineBlock1("CRED-8410", "A", "TX-600");
+          initialBlocks = [genesis, b1];
+          spentNullifiers.add(b1.nullifier);
+          tallyA = 1;
+          txCounter = 600;
+          checkpointHeight = 1;
+        }
+
+        state = {
+          scenarioId: scenarioId,
+          quorumRequired: quorum,
+          partitioned: partitioned,
+          maliciousId: maliciousId,
+          forked: false,
+          checkpointHeight: checkpointHeight,
+          checkpointBlocks: initialBlocks.map(b => ({ ...b })),
+          validators: createFreshValidators(initialBlocks, partitioned, maliciousId),
+          spentNullifiers: spentNullifiers,
+          tallyA: tallyA,
+          tallyB: tallyB,
+          forkTallyG1: null,
+          forkTallyG2: null,
+          pendingTx: null,
+          rejectedCount: 0,
+          txCounter: txCounter,
+          currentTxLabel: "No Active Tx",
+          phase: "Idle",
+          matchingApprovals: 0,
+          txStatus: "Idle",
+          safetyStatus: quorum < 3 ? "Unsafe Config" : "Intact",
+          livenessStatus: partitioned ? "Partitioned" : "Active",
+          decisionReason: getInitialDecisionReason(scenarioId),
+          activeArchNodes: [],
+          activeStage: null,
+          stageOutcome: null,
+          explanation: getInitialExplanation(scenarioId),
+          verification: {
+            cred: "Awaiting Submission",
+            nullifier: "—",
+            seal: "—",
+            status: "Ready"
+          },
+          logs: [],
+          stepIndex: 0,
+          steps: [],
+          isPlaying: false,
+          isPaused: false,
+          speed: Number(document.getElementById("speed-select").value) || 1
+        };
+
+        // Build preset scenario steps
+        state.steps = buildPresetSteps(scenarioId);
+
+        // Set default voter & candidate inputs
+        const voterSelect = document.getElementById("voter-select");
+        voterSelect.value = cfg.defaultCred;
+        setCandidateSelection(cfg.defaultCandidate);
+
+        // Initial event log entry
+        addLog("INFO", `Initialized ${cfg.title}. Quorum=${quorum}, Partitioned=${partitioned}, Malicious=${maliciousId || "None"}.`);
+        if (checkpointHeight > 0) {
+          addLog("OK", `Baseline Verified Checkpoint #1 loaded (${initialBlocks[1].txId}, hash=${initialBlocks[1].hash}).`);
+        }
+
+        renderAll();
+      }
+
+      function getInitialDecisionReason(id) {
+        switch (id) {
+          case "normal":
+            return "All 4 validators are honest and connected. Ready to run PBFT consensus on a ballot.";
+          case "partition":
+            return "Network is partitioned into {V1, V2} and {V3, V4} with Block #1 preserved. Quorum remains 3; neither side can commit alone.";
+          case "byzantine":
+            return "V4 is marked Malicious. Honest validators V1, V2, and V3 still satisfy the 2f + 1 = 3 commit quorum.";
+          case "double_vote":
+            return "Ready to commit a first valid ballot, then reject a duplicate vote using the same anonymous credential.";
+          case "conflict":
+            return "Ready to demonstrate two concurrent competing ballots using the same credential before either is committed.";
+          case "quorum_failure":
+            return "UNSAFE CONFIG: Quorum is misconfigured to 2 during a partition. Verified Checkpoint #1 is loaded.";
+          default:
+            return "Ready.";
+        }
+      }
+
+      function getInitialExplanation(id) {
+        const base = {
+          normal: {
+            what: "Network initialized with 4 honest, fully connected validators (V1–V4) at Genesis Block #0.",
+            why: "In a permissioned voting consortium, independent institutions verify and commit ballots together.",
+            consensus: "Quorum is 2f + 1 = 3 (with n = 4, f = 1). All 4 nodes are ready to participate.",
+            election: "No ballots committed yet (Provisional Tally: A = 0, B = 0).",
+            resolution: "Click 'Run Simulation' or 'Next Step' to trace all 5 PBFT stages, or use 'Submit Vote' manually."
+          },
+          partition: {
+            what: "A network split disconnected {V1, V2} from {V3, V4}. Verified Block #1 is already committed on all 4 ledgers.",
+            why: "Communication faults (e.g., severed links or firewall splits) isolate validator subsets.",
+            consensus: "Neither group has 3 validators (each has only 2), so quorum cannot be reached.",
+            election: "Previously committed Block #1 (Candidate A: 1) remains safe and intact.",
+            resolution: "Step through the pending stall, then click 'Restore Network' to synchronize and commit the pending ballot."
+          },
+          byzantine: {
+            what: "Validator V4 (Technical Authority) is acting maliciously/Byzantine while V1, V2, and V3 remain honest.",
+            why: "A node may be compromised, misconfigured, or actively trying to disrupt voting.",
+            consensus: "PBFT tolerates f = 1 Byzantine node when n >= 3f + 1 (4 >= 4), because 3 honest nodes form a quorum.",
+            election: "Honest consensus proceeds normally without letting V4 corrupt the committed tally.",
+            resolution: "Observe V4's conflicting messages being ignored by the 3 honest nodes. (Note: 2+ faulty nodes exceed PBFT limits.)"
+          },
+          double_vote: {
+            what: "Network is ready to process a valid vote from CRED-8410, followed by a duplicate vote attempt from CRED-8410.",
+            why: "A dishonest or confused voter may try submitting multiple ballots with the same credential.",
+            consensus: "Consensus ensures agreement on valid blocks, while application validation checks spent nullifiers.",
+            election: "Only the first valid ballot should count toward provisional totals.",
+            resolution: "Application-level nullifier registries block reuse of already-spent credentials before consensus."
+          },
+          conflict: {
+            what: "Network is ready to receive two competing transactions using CRED-5062 simultaneously before either commits.",
+            why: "Concurrent submissions can reach different validators first before any ledger update occurs.",
+            consensus: "PBFT must establish a single canonical transaction order across all validators.",
+            election: "Without ordering, different validators might accept opposite conflicting ballots.",
+            resolution: "Primary orders transactions deterministically; all validators accept the first and reject the conflicting second."
+          },
+          quorum_failure: {
+            what: "Quorum is unsafely configured to 2 (< 2f + 1 = 3) while the network is split into {V1, V2} and {V3, V4}.",
+            why: "Lowering quorum below 2f + 1 violates PBFT's quorum intersection property.",
+            consensus: "Two disjoint groups of 2 nodes can independently reach quorum=2 and commit different blocks at Height #2.",
+            election: "Creates a split-brain ledger fork with contradictory provisional vote tallies!",
+            resolution: "Run Steps 1–5 to see the fork, then click 'Restore Quorum (3) & Checkpoint' and 'Restore Network'."
+          }
+        };
+        return base[id];
+      }
+
+      /* =========================================================================
+       * 4. STEP BUILDERS (PRESETS + LIVE SUBMISSIONS + RECOVERY)
+       * ========================================================================= */
+      function buildNormalConsensusSteps(credId, candidate, txId, baseHeight) {
+        const nul = computeNullifier(credId);
+        const seal = computeSeal(txId, credId, candidate, baseHeight + 1);
+        const nextHeight = baseHeight + 1;
+
+        return [
+          {
+            label: "Request",
+            run: () => {
+              state.phase = "Request";
+              state.activeStage = "Request";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = txId;
+              state.txStatus = "Pending";
+              state.matchingApprovals = 0;
+              state.pendingTx = { txId, credId, candidate, nullifier: nul, seal };
+              state.verification = {
+                cred: "Valid (Simulated Proof)",
+                nullifier: nul,
+                seal: seal,
+                status: "Unspent — Passed"
+              };
+              setAllValidatorsPhase("Request", 0, 0);
+              state.decisionReason = `Verification layer validated credential proof (${nul} unspent) and created ${txId}.`;
+              state.explanation = {
+                what: `Citizen submitted a ballot using an anonymous credential; verification confirmed ${nul} is unused and created ${txId}.`,
+                why: "Eligibility and duplicate checks happen at verification before entering validator consensus.",
+                consensus: "Transaction enters primary V1's mempool awaiting block proposal.",
+                election: "Ballot is PENDING — provisional vote totals remain unchanged.",
+                resolution: "Next: Primary validator V1 proposes a new block in Pre-prepare."
+              };
+              addLog("INFO", `[Request] ${txId} verified (nullifier=${nul}, seal=${seal}). Entered pending mempool.`);
+            }
+          },
+          {
+            label: "Pre-prepare",
+            run: () => {
+              state.phase = "Pre-prepare";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Pre-prepare", 0, 0);
+              state.decisionReason = `Primary V1 proposed Block #${nextHeight} containing ${txId} and broadcast PRE-PREPARE.`;
+              state.explanation = {
+                what: `Primary validator V1 assigned sequence #${nextHeight} to ${txId} and sent PRE-PREPARE to V2, V3, and V4.`,
+                why: "PBFT uses a designated primary to propose a single block order for all replicas to evaluate.",
+                consensus: "Replicas receive the proposal and check sequence number, prev-hash, and transaction validity.",
+                election: "Ballot is still PENDING; no validator has finalized the block yet.",
+                resolution: "Next: Validators verify independently and exchange PREPARE messages."
+              };
+              addLog("INFO", `[Pre-prepare] V1 proposed Block #${nextHeight} (${txId}) to V2, V3, V4.`);
+              spawnBroadcastFrom("V1", "PRE-PREPARE", "#1d4ed8");
+            }
+          },
+          {
+            label: "Prepare",
+            run: () => {
+              state.phase = "Prepare";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Prepare", 4, 0);
+              state.decisionReason = `All 4 validators verified ${txId} and exchanged matching PREPARE approvals (4 >= 3).`;
+              state.explanation = {
+                what: `V1–V4 independently verified ${txId} and exchanged PREPARE messages across the mesh (4 matching).`,
+                why: "All-to-all Prepare messages confirm that all honest replicas agree on the exact same block digest at height #" + nextHeight + ".",
+                consensus: "Prepared predicate satisfied (>= 3 matching prepares). Ready for Commit stage.",
+                election: "Provisional totals remain unchanged until the Commit quorum completes.",
+                resolution: "Next: Validators exchange COMMIT messages to achieve finality."
+              };
+              addLog("INFO", `[Prepare] V1–V4 exchanged matching PREPARE approvals (4/4 >= quorum 3).`);
+              spawnAllToAll("PREPARE", "#0f766e");
+            }
+          },
+          {
+            label: "Commit",
+            run: () => {
+              state.phase = "Commit";
+              state.activeStage = "Commit";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Commit", 4, 4);
+              state.decisionReason = `Validators exchanged COMMIT messages: 4 matching commits satisfy required quorum (${state.quorumRequired}).`;
+              state.explanation = {
+                what: "All 4 validators broadcast COMMIT messages confirming they are prepared to finalize Block #" + nextHeight + ".",
+                why: "Commit messages guarantee persistence across honest replicas before modifying the canonical ledger.",
+                consensus: `Commit quorum achieved (4 >= ${state.quorumRequired}). Block #${nextHeight} is ready to finalize.`,
+                election: "Finalization is imminent; tally updates only on commit.",
+                resolution: "Next: Validators append Block #" + nextHeight + " to their replicated ledgers."
+              };
+              addLog("INFO", `[Commit] Matching COMMIT quorum reached (4/${state.quorumRequired}).`);
+              spawnAllToAll("COMMIT", "#16a34a");
+            }
+          },
+          {
+            label: "Finalization",
+            run: () => {
+              commitBlockToValidators(["V1", "V2", "V3", "V4"], txId, nul, seal, candidate, "MAIN");
+              state.spentNullifiers.add(nul);
+              if (candidate === "A") state.tallyA += 1;
+              else state.tallyB += 1;
+              state.pendingTx = null;
+              state.phase = "Finalized";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "success";
+              state.activeArchNodes = ["blockchain", "tally"];
+              state.txStatus = "Committed";
+              state.safetyStatus = "Intact";
+              state.livenessStatus = "Active";
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Finalized", 4, 4);
+              state.decisionReason = `Quorum (${state.quorumRequired}) satisfied with 4 matching commits. Block #${nextHeight} finalized across all 4 ledgers.`;
+              state.explanation = {
+                what: `Block #${nextHeight} (${txId}) was finalized and appended identically to V1, V2, V3, and V4 ledgers.`,
+                why: "Prepare and Commit quorum conditions (4 >= 3) were fully satisfied across honest validators.",
+                consensus: "Immediate deterministic finality achieved — all ledgers are synchronized at Height #" + nextHeight + ".",
+                election: `Nullifier ${nul} marked spent; Provisional Tally incremented (A: ${state.tallyA}, B: ${state.tallyB}).`,
+                resolution: "Consistent consensus preserved! Try submitting another vote or testing a failure scenario."
+              };
+              addLog("OK", `[Finalization] Block #${nextHeight} (${txId}) committed on V1–V4. Tally: A=${state.tallyA}, B=${state.tallyB}.`);
+            }
+          }
+        ];
+      }
+
+      function buildPartitionSteps(credId, candidate, txId) {
+        const nul = computeNullifier(credId);
+        const seal = computeSeal(txId, credId, candidate, 2);
+
+        return [
+          {
+            label: "Request",
+            run: () => {
+              state.phase = "Request";
+              state.activeStage = "Request";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = txId;
+              state.txStatus = "Pending";
+              state.matchingApprovals = 0;
+              state.pendingTx = { txId, credId, candidate, nullifier: nul, seal };
+              state.verification = {
+                cred: "Valid (Simulated Proof)",
+                nullifier: nul,
+                seal: seal,
+                status: "Unspent — Passed"
+              };
+              setAllValidatorsPhase("Request", 0, 0);
+              state.decisionReason = `Ballot ${txId} passed verification (${nul} unspent) and entered the partitioned network.`;
+              state.explanation = {
+                what: `Ballot ${txId} was verified locally and submitted while {V1, V2} and {V3, V4} are separated.`,
+                why: "Verification can still check prior committed state, even though consensus links are split.",
+                consensus: "Cross-partition links are severed; messages cannot cross between {V1, V2} and {V3, V4}.",
+                election: "Ballot is PENDING. Last committed Block #1 remains untouched.",
+                resolution: "Next: Observe both isolated groups attempting to propose Block #2."
+              };
+              addLog("INFO", `[Request] ${txId} verified (nullifier=${nul}). Submitted into partitioned network.`);
+            }
+          },
+          {
+            label: "Pre-prepare",
+            run: () => {
+              state.phase = "Pre-prepare";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Pre-prepare", 0, 0);
+              state.decisionReason = "Group 1 (V1) and Group 2 (V3) propose locally; cross-group PRE-PREPARE packets are dropped.";
+              state.explanation = {
+                what: "V1 sends PRE-PREPARE to V2 (and fails to reach V3/V4); V3 attempts coordination inside {V3, V4}.",
+                why: "Physical/network partition prevents communication across the partition boundary.",
+                consensus: "Each side only reaches 2 validators instead of the full 4-node cluster.",
+                election: "No block has been committed; Tally remains unchanged (A: 1, B: 0).",
+                resolution: "Next: Each isolated group exchanges Prepare messages internally."
+              };
+              addLog("WARN", `[Pre-prepare] Cross-partition links dropped PRE-PREPARE between {V1,V2} and {V3,V4}.`);
+              spawnPartitionedMessages("PRE-PREPARE", "#1d4ed8");
+            }
+          },
+          {
+            label: "Prepare",
+            run: () => {
+              state.phase = "Prepare";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 2;
+              setAllValidatorsPhase("Prepare", 2, 0);
+              state.decisionReason = "Group 1 collected only 2 approvals and Group 2 collected only 2 approvals (Quorum requires 3).";
+              state.explanation = {
+                what: "V1↔V2 exchange 2 PREPARE approvals; V3↔V4 exchange 2 PREPARE approvals. Cross-group packets drop.",
+                why: "Without cross-partition communication, each isolated group has size 2 < quorum 3.",
+                consensus: "Prepared condition (3 matching approvals) CANNOT be satisfied in either group.",
+                election: "Neither side can advance to a valid Commit; Block #1 remains safe.",
+                resolution: "Next: Commit threshold check fails in both groups."
+              };
+              addLog("WARN", `[Prepare] Group 1={V1,V2} reached 2/3 approvals; Group 2={V3,V4} reached 2/3 approvals.`);
+              spawnPartitionedMessages("PREPARE", "#0f766e");
+            }
+          },
+          {
+            label: "Commit Check",
+            run: () => {
+              state.phase = "Commit (Blocked)";
+              state.activeStage = "Commit";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 2;
+              setAllValidatorsPhase("Halted (2/3)", 2, 2);
+              state.decisionReason = "Commit check failed: 2 < 3 required quorum in both groups. Protocol forbids finalizing.";
+              state.explanation = {
+                what: "Both groups fail the PBFT quorum requirement (2 matching approvals < 3 required).",
+                why: "Under PBFT rules, 2f + 1 = 3 approvals are mandatory so any two quorums must intersect.",
+                consensus: "Nodes refuse to finalize Block #2, preventing divergent commits across the partition.",
+                election: "Vote count stays unchanged; no conflicting ballots are committed.",
+                resolution: "Next: Transaction remains pending while last committed ledger is preserved."
+              };
+              addLog("WARN", `[Commit] Quorum check failed (2 < 3) in both groups. Finalization aborted.`);
+            }
+          },
+          {
+            label: "Pending (Halted)",
+            run: () => {
+              state.phase = "Pending (No Quorum)";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["consensus"];
+              state.txStatus = "Pending";
+              state.safetyStatus = "Intact (No Fork)";
+              state.livenessStatus = "Stalled (Quorum Unreachable)";
+              state.matchingApprovals = 2;
+              setAllValidatorsPhase("Pending (2/3)", 2, 2);
+              state.decisionReason = "Transaction stays PENDING. Network sacrificed liveness to preserve safety on Block #1.";
+              state.explanation = {
+                what: `${txId} remains PENDING. All 4 validators preserve their last committed ledger at Block #1.`,
+                why: "Correct PBFT never commits without a 3-node quorum, preventing split-brain election forks.",
+                consensus: "Liveness is temporarily lost (stalled), while Safety remains 100% intact.",
+                election: "Pending ballot is NOT included in provisional totals (remains A: 1, B: 0).",
+                resolution: "Click 'Restore Network' to reconnect links, synchronize state, and retry the pending ballot."
+              };
+              addLog("WARN", `[Halted] ${txId} kept PENDING. Last committed ledger (Height #1) preserved safely.`);
+            }
+          }
+        ];
+      }
+
+      function buildByzantineSteps(credId, candidate, txId, baseHeight) {
+        const nul = computeNullifier(credId);
+        const seal = computeSeal(txId, credId, candidate, baseHeight + 1);
+        const nextHeight = baseHeight + 1;
+
+        return [
+          {
+            label: "Request",
+            run: () => {
+              state.phase = "Request";
+              state.activeStage = "Request";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = txId;
+              state.txStatus = "Pending";
+              state.pendingTx = { txId, credId, candidate, nullifier: nul, seal };
+              state.verification = {
+                cred: "Valid (Simulated Proof)",
+                nullifier: nul,
+                seal: seal,
+                status: "Unspent — Passed"
+              };
+              setAllValidatorsPhase("Request", 0, 0);
+              state.decisionReason = `Ballot ${txId} passed verification (${nul} unspent). V4 is compromised/malicious.`;
+              state.explanation = {
+                what: `Valid ballot ${txId} entered consensus while validator V4 is exhibiting Byzantine behavior.`,
+                why: "Even in permissioned election networks, one institution's server could be compromised or faulty.",
+                consensus: "Honest nodes V1, V2, V3 remain operational (3 honest >= quorum 3).",
+                election: "Ballot is PENDING; honest tally has not changed yet.",
+                resolution: "Next: Primary V1 proposes Block #" + nextHeight + "."
+              };
+              addLog("INFO", `[Request] ${txId} verified (nullifier=${nul}). Note: V4 is Malicious.`);
+            }
+          },
+          {
+            label: "Pre-prepare",
+            run: () => {
+              state.phase = "Pre-prepare";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Pre-prepare", 0, 0);
+              state.decisionReason = `Primary V1 proposed valid Block #${nextHeight} (${txId}) to V2, V3, and V4.`;
+              state.explanation = {
+                what: `V1 broadcasts valid PRE-PREPARE for Block #${nextHeight} to all replicas, including V4.`,
+                why: "All replicas receive the proposal regardless of whether one node is faulty.",
+                consensus: "V2 and V3 verify V1's valid proposal; V4 prepares a malicious disruption.",
+                election: "Ballot remains PENDING.",
+                resolution: "Next: Watch V4 send conflicting/invalid messages during Prepare."
+              };
+              addLog("INFO", `[Pre-prepare] V1 proposed Block #${nextHeight} (${txId}) to V2, V3, V4.`);
+              spawnBroadcastFrom("V1", "PRE-PREPARE", "#1d4ed8");
+            }
+          },
+          {
+            label: "Prepare (V4 Attack)",
+            run: () => {
+              state.phase = "Prepare";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 3;
+              state.validators.forEach(v => {
+                if (v.id === "V4") {
+                  v.phase = "Attack (Forged)";
+                  v.prepareCount = 0;
+                  v.commitCount = 0;
+                } else {
+                  v.phase = "Prepare";
+                  v.prepareCount = 3;
+                  v.commitCount = 0;
+                }
+              });
+              state.decisionReason = "V4 sent conflicting forged digests (0xBADF00D0) and refused valid block; V1–V3 rejected V4's messages and reached 3 matching prepares.";
+              state.explanation = {
+                what: "V1, V2, and V3 exchange 3 matching PREPARE messages. V4 sends conflicting forged messages (red).",
+                why: "A Byzantine node may equivocate (send different digests to peers) or try to block valid votes.",
+                consensus: "Honest nodes discard V4's invalid messages and still achieve 3 matching prepares (3 >= quorum 3).",
+                election: "Malicious V4 cannot trick honest nodes into accepting a forged block.",
+                resolution: "Next: Honest nodes V1, V2, V3 proceed to Commit."
+              };
+              addLog("BAD", `[Prepare] Byzantine V4 sent conflicting forged digest 0xBADF00D0! Rejected by V1–V3.`);
+              addLog("OK", `[Prepare] Honest validators V1, V2, V3 reached 3 matching PREPARE approvals (>= quorum 3).`);
+              spawnHonestWithByzantine("PREPARE", "#0f766e");
+            }
+          },
+          {
+            label: "Commit",
+            run: () => {
+              state.phase = "Commit";
+              state.activeStage = "Commit";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 3;
+              state.validators.forEach(v => {
+                if (v.id === "V4") {
+                  v.phase = "Refused Commit";
+                  v.prepareCount = 0;
+                  v.commitCount = 0;
+                } else {
+                  v.phase = "Commit";
+                  v.prepareCount = 3;
+                  v.commitCount = 3;
+                }
+              });
+              state.decisionReason = "Honest validators V1, V2, V3 exchanged 3 valid COMMIT messages (satisfies quorum 3). V4 refused.";
+              state.explanation = {
+                what: "V1, V2, and V3 exchange valid COMMIT approvals (3/3 required), ignoring V4's refusal/invalid messages.",
+                why: "With n = 4 and f = 1, the 3 honest nodes alone satisfy 2f + 1 = 3.",
+                consensus: "Commit quorum achieved exclusively among honest validators.",
+                election: "Valid ballot is ready for finalization without V4's cooperation.",
+                resolution: "Next: Honest validators finalize Block #" + nextHeight + "."
+              };
+              addLog("INFO", `[Commit] V1, V2, V3 achieved 3 matching COMMIT approvals (V4 refused).`);
+              spawnHonestWithByzantine("COMMIT", "#16a34a");
+            }
+          },
+          {
+            label: "Finalization",
+            run: () => {
+              commitBlockToValidators(["V1", "V2", "V3"], txId, nul, seal, candidate, "MAIN");
+              state.spentNullifiers.add(nul);
+              if (candidate === "A") state.tallyA += 1;
+              else state.tallyB += 1;
+              state.pendingTx = null;
+              state.phase = "Finalized";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "success";
+              state.activeArchNodes = ["blockchain", "tally"];
+              state.txStatus = "Committed";
+              state.safetyStatus = "Intact (f=1 Tolerated)";
+              state.livenessStatus = "Active";
+              state.matchingApprovals = 3;
+              state.validators.forEach(v => {
+                if (v.id === "V4") {
+                  v.phase = "Faulty / Diverged";
+                  v.prepareCount = 0;
+                  v.commitCount = 0;
+                } else {
+                  v.phase = "Finalized";
+                  v.prepareCount = 3;
+                  v.commitCount = 3;
+                }
+              });
+              state.decisionReason = `Block #${nextHeight} committed by honest quorum (3 >= 3) despite Byzantine V4. PBFT tolerated f = 1 fault.`;
+              state.explanation = {
+                what: `Honest validators V1, V2, and V3 finalized Block #${nextHeight} (${txId}); V4 did not sync.`,
+                why: "PBFT guarantees safety and liveness for n >= 3f + 1 when at most f = 1 node is Byzantine.",
+                consensus: "If 2 or more validators were Byzantine (exceeding f = 1), PBFT guarantees would NO longer hold.",
+                election: `Valid ballot counted safely (Provisional Tally: A=${state.tallyA}, B=${state.tallyB}).`,
+                resolution: "Replace or audit malicious V4 node; honest quorum keeps election records intact."
+              };
+              addLog("OK", `[Finalization] Block #${nextHeight} (${txId}) finalized on honest quorum V1–V3. Tally: A=${state.tallyA}, B=${state.tallyB}.`);
+            }
+          }
+        ];
+      }
+
+      function buildDoubleVoteSteps() {
+        const credId = "CRED-8410";
+        const nul = computeNullifier(credId);
+        const tx1 = "TX-401";
+        const tx2 = "TX-402";
+        const seal1 = computeSeal(tx1, credId, "A", 1);
+        const seal2 = computeSeal(tx2, credId, "B", 2);
+
+        return [
+          {
+            label: "Request #1 (Valid)",
+            run: () => {
+              state.phase = "Request";
+              state.activeStage = "Request";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = tx1;
+              state.txStatus = "Pending";
+              state.pendingTx = { txId: tx1, credId, candidate: "A", nullifier: nul, seal: seal1 };
+              state.verification = {
+                cred: "Valid (Simulated Proof)",
+                nullifier: nul,
+                seal: seal1,
+                status: "Unspent — Passed"
+              };
+              setAllValidatorsPhase("Request", 0, 0);
+              state.decisionReason = `First ballot ${tx1} (${nul}) passed verification because credential has not voted yet.`;
+              state.explanation = {
+                what: `Voter submitted first ballot (${tx1}) with credential ${credId}; verification confirmed ${nul} is unspent.`,
+                why: "Eligible voters are allowed exactly one ballot.",
+                consensus: `${tx1} enters PBFT consensus cleanly.`,
+                election: "First ballot is PENDING until committed.",
+                resolution: "Next: Primary V1 proposes Block #1 in Pre-prepare."
+              };
+              addLog("INFO", `[Request] First ballot ${tx1} verified (nullifier=${nul} unspent).`);
+            }
+          },
+          {
+            label: "Pre-prepare #1",
+            run: () => {
+              state.phase = "Pre-prepare";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Pre-prepare", 0, 0);
+              state.decisionReason = `Primary V1 proposed Block #1 (${tx1}) and broadcast PRE-PREPARE.`;
+              state.explanation = {
+                what: `Primary V1 proposed Block #1 containing ${tx1} to V2, V3, and V4.`,
+                why: "PBFT orders transactions into a proposed block before agreement.",
+                consensus: "Replicas verify the proposed block and nullifier status.",
+                election: "Ballot remains PENDING until Finalization.",
+                resolution: "Next: Validators exchange PREPARE messages."
+              };
+              addLog("INFO", `[Pre-prepare] V1 proposed Block #1 (${tx1}) to V2–V4.`);
+              spawnBroadcastFrom("V1", "PRE-PREPARE", "#1d4ed8");
+            }
+          },
+          {
+            label: "Prepare #1",
+            run: () => {
+              state.phase = "Prepare";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Prepare", 4, 0);
+              state.decisionReason = `All 4 validators verified ${tx1} and exchanged matching PREPARE approvals (4 >= 3).`;
+              state.explanation = {
+                what: `Validators V1–V4 exchanged matching PREPARE messages for Block #1 (${tx1}).`,
+                why: "The transaction is well-formed and its nullifier is not yet spent.",
+                consensus: "Prepared condition satisfied (>= 3).",
+                election: "Ballot remains PENDING until Commit finalizes.",
+                resolution: "Next: Validators exchange COMMIT messages."
+              };
+              addLog("INFO", `[Prepare] Block #1 (${tx1}) prepared by V1–V4 (4/4).`);
+              spawnAllToAll("PREPARE", "#0f766e");
+            }
+          },
+          {
+            label: "Commit #1",
+            run: () => {
+              state.phase = "Commit";
+              state.activeStage = "Commit";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Commit", 4, 4);
+              state.decisionReason = `All 4 validators exchanged matching COMMIT messages for Block #1 (4 >= 3).`;
+              state.explanation = {
+                what: `V1–V4 broadcast COMMIT approvals confirming Block #1 (${tx1}).`,
+                why: "Commit phase locks agreement across honest replicas before appending.",
+                consensus: "Commit quorum (4 >= 3) satisfied.",
+                election: "Finalization is ready to update the ledger.",
+                resolution: "Next: Finalize Block #1 and mark nullifier spent."
+              };
+              addLog("INFO", `[Commit] Block #1 (${tx1}) commit quorum reached (4/3).`);
+              spawnAllToAll("COMMIT", "#16a34a");
+            }
+          },
+          {
+            label: "Finalize #1",
+            run: () => {
+              commitBlockToValidators(["V1", "V2", "V3", "V4"], tx1, nul, seal1, "A", "MAIN");
+              state.spentNullifiers.add(nul);
+              state.tallyA += 1;
+              state.pendingTx = null;
+              state.phase = "Finalized";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "success";
+              state.activeArchNodes = ["blockchain", "tally"];
+              state.txStatus = "Committed";
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Finalized", 4, 4);
+              state.decisionReason = `Block #1 (${tx1}) committed across V1–V4. Nullifier ${nul} is now recorded as SPENT.`;
+              state.explanation = {
+                what: `First ballot ${tx1} committed at Block #1; provisional tally updated (A=1, B=0).`,
+                why: "4 matching commits satisfied PBFT quorum (3).",
+                consensus: `State database now tracks ${nul} as permanently spent.`,
+                election: "Legitimate ballot counted accurately (1 vote recorded).",
+                resolution: "Next: Simulate a second ballot attempt using the SAME credential."
+              };
+              addLog("OK", `[Finalization] Block #1 (${tx1}) committed. Nullifier ${nul} marked SPENT. Tally: A=1, B=0.`);
+            }
+          },
+          {
+            label: "Duplicate Attempt",
+            run: () => {
+              setCandidateSelection("B");
+              state.phase = "Request (Duplicate)";
+              state.activeStage = "Request";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["voter", "verification"];
+              state.currentTxLabel = tx2;
+              state.txStatus = "Checking Duplicate";
+              state.verification = {
+                cred: "Valid Signature",
+                nullifier: nul,
+                seal: seal2,
+                status: "Checking Spent Registry..."
+              };
+              setAllValidatorsPhase("Validating", 0, 0);
+              state.decisionReason = `Second ballot (${tx2}) submitted using the same credential (${nul}) already spent in Block #1.`;
+              state.explanation = {
+                what: `A second ballot (${tx2}) was submitted using the same anonymous credential (${credId}).`,
+                why: "Reusing the credential generates the identical deterministic nullifier " + nul + ".",
+                consensus: "Before validators propose a block, application validation rules inspect the nullifier registry.",
+                election: "If allowed into a block, one voter would count twice!",
+                resolution: "Next: Verification layer rejects the duplicate vote immediately."
+              };
+              addLog("WARN", `[Request] Second ballot ${tx2} submitted with already-used nullifier ${nul}.`);
+            }
+          },
+          {
+            label: "Rejected by Validation",
+            run: () => {
+              state.rejectedCount += 1;
+              state.phase = "Rejected";
+              state.activeStage = "Request";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["verification"];
+              state.txStatus = "Rejected (Duplicate)";
+              state.matchingApprovals = 0;
+              state.verification = {
+                cred: "Valid Signature",
+                nullifier: nul,
+                seal: seal2,
+                status: "REJECTED — Already Spent!"
+              };
+              setAllValidatorsPhase("Rejected Tx", 0, 0);
+              state.decisionReason = `Application validation rejected ${tx2}: nullifier ${nul} was already spent in Block #1.`;
+              state.explanation = {
+                what: `Identity & Duplicate-Vote Verification rejected ${tx2} before PBFT block creation.`,
+                why: "Consensus only guarantees everyone agrees on accepted blocks; application rules must enforce 'one voter, one vote'.",
+                consensus: "No block proposed; Block Height stays at #1 across all 4 validators.",
+                election: `Committed vote totals remain strictly unchanged (A: ${state.tallyA}, B: ${state.tallyB}).`,
+                resolution: "Prevented by binding every credential to a deterministic unique nullifier checked against committed state."
+              };
+              addLog("BAD", `[Rejected] ${tx2} rejected by application validation: duplicate nullifier ${nul}. Vote count unchanged.`);
+            }
+          }
+        ];
+      }
+
+      function buildConflictingTxSteps() {
+        const credId = "CRED-5062";
+        const nul = computeNullifier(credId);
+        const txA = "TX-501";
+        const txB = "TX-502";
+        const sealA = computeSeal(txA, credId, "A", 1);
+        const sealB = computeSeal(txB, credId, "B", 2);
+
+        return [
+          {
+            label: "Concurrent Requests",
+            run: () => {
+              state.phase = "Request (Competing)";
+              state.activeStage = "Request";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = `${txA} vs ${txB}`;
+              state.txStatus = "Pending (Competing)";
+              state.pendingTx = { txId: txA, credId, candidate: "A", nullifier: nul, seal: sealA };
+              state.verification = {
+                cred: "Both Signed Validly",
+                nullifier: nul,
+                seal: `${sealA} / ${sealB}`,
+                status: "Both Unspent vs Committed!"
+              };
+              setAllValidatorsPhase("2 Competing Txs", 0, 0);
+              state.decisionReason = `Two competing transactions (${txA} and ${txB}) using the same nullifier ${nul} arrived before either committed.`;
+              state.explanation = {
+                what: `${txA} (arrived at V1) and ${txB} (arrived at V3) were submitted simultaneously using ${credId}.`,
+                why: "Because neither transaction is committed to a block yet, stateless checks against Block #0 see both as unspent!",
+                consensus: "Validators hold conflicting pending transactions in memory and must agree on a single order.",
+                election: "Neither ballot is counted yet (Provisional Tally: A=0, B=0).",
+                resolution: "Next: Validators disseminate mempool transactions and observe the conflict."
+              };
+              addLog("WARN", `[Request] Competing txs ${txA} (to V1) & ${txB} (to V3) share nullifier ${nul} before commit.`);
+            }
+          },
+          {
+            label: "Conflict Detected",
+            run: () => {
+              state.phase = "Mempool Conflict";
+              state.activeStage = "Request";
+              state.stageOutcome = "pending";
+              state.activeArchNodes = ["transaction", "validators"];
+              setAllValidatorsPhase("Conflict Detected", 0, 0);
+              state.decisionReason = "V1/V2 received TX-501 first while V3/V4 received TX-502 first; both reference the same nullifier.";
+              state.explanation = {
+                what: "Gossiping transactions reveals two conflicting ballots spending the exact same nullifier " + nul + ".",
+                why: "Network propagation delays cause different validators to observe competing transactions in different arrival orders.",
+                consensus: "If validators picked locally without consensus ordering, the ledger could diverge!",
+                election: "Both remain PENDING; neither is committed.",
+                resolution: "Next: Primary V1 establishes a canonical transaction order in Pre-prepare."
+              };
+              addLog("WARN", `[Gossip] V1/V2 saw ${txA} first; V3/V4 saw ${txB} first. Nullifier ${nul} conflict detected.`);
+              spawnAllToAll("CONFLICT", "#d97706");
+            }
+          },
+          {
+            label: "Pre-prepare (Ordering)",
+            run: () => {
+              state.phase = "Pre-prepare (Ordered)";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Ordering Block #1", 0, 0);
+              state.decisionReason = `Primary V1 established canonical order: 1st=${txA} (Accept), 2nd=${txB} (Reject conflict).`;
+              state.explanation = {
+                what: `Primary V1 ordered ${txA} first in Block #1; when executing ${txB} second, ${nul} is already marked spent in-block, so ${txB} is rejected.`,
+                why: "PBFT delegates ordering to the primary, and deterministic validation executes transactions sequentially.",
+                consensus: `All replicas will verify the exact same ordered sequence: [${txA} -> Valid, ${txB} -> Reject].`,
+                election: `Guarantees at most ONE ballot from ${nul} can ever enter the committed tally.`,
+                resolution: "Next: All 4 validators verify this ordering in Prepare."
+              };
+              addLog("INFO", `[Pre-prepare] Primary V1 ordered [${txA} (1st), ${txB} (2nd)]. ${txB} flagged invalid after ${txA}.`);
+              spawnBroadcastFrom("V1", "PRE-PREPARE", "#1d4ed8");
+            }
+          },
+          {
+            label: "Prepare (Order Verified)",
+            run: () => {
+              state.phase = "Prepare";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Prepare (4/4)", 4, 0);
+              state.decisionReason = `All 4 validators executed [${txA}, ${txB}] in canonical order and reached 4/4 PREPARE agreement.`;
+              state.explanation = {
+                what: `V1–V4 deterministically validated the ordered block: ${txA} passes, ${txB} fails duplicate check.`,
+                why: "Deterministic execution guarantees every honest node derives the identical decision from the same order.",
+                consensus: "Prepared predicate (4 >= 3) satisfied on the agreed order.",
+                election: `Prevents ${txB} from also being accepted.`,
+                resolution: "Next: Validators exchange COMMIT approvals."
+              };
+              addLog("INFO", `[Prepare] V1–V4 reached 4/4 PREPARE agreement on canonical order (accept ${txA}, reject ${txB}).`);
+              spawnAllToAll("PREPARE", "#0f766e");
+            }
+          },
+          {
+            label: "Commit",
+            run: () => {
+              state.phase = "Commit";
+              state.activeStage = "Commit";
+              state.stageOutcome = "active";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 4;
+              setAllValidatorsPhase("Commit (4/4)", 4, 4);
+              state.decisionReason = `All 4 validators exchanged matching COMMIT approvals (4 >= 3) for Block #1 (${txA}).`;
+              state.explanation = {
+                what: `V1–V4 broadcast COMMIT approvals locking in Block #1 with ${txA} accepted and ${txB} discarded.`,
+                why: "Commit quorum prevents any validator from reverting the canonical transaction order.",
+                consensus: "Commit quorum (4 >= 3) achieved on Block #1.",
+                election: "Only one valid ballot will be reflected in provisional totals.",
+                resolution: "Next: Finalize Block #1 and record TX-502 rejection."
+              };
+              addLog("INFO", `[Commit] V1–V4 reached 4/4 COMMIT quorum for ordered Block #1.`);
+              spawnAllToAll("COMMIT", "#16a34a");
+            }
+          },
+          {
+            label: "Finalization",
+            run: () => {
+              commitBlockToValidators(["V1", "V2", "V3", "V4"], txA, nul, sealA, "A", "MAIN");
+              state.spentNullifiers.add(nul);
+              state.tallyA += 1;
+              state.rejectedCount += 1;
+              state.pendingTx = null;
+              state.phase = "Finalized";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "success";
+              state.activeArchNodes = ["blockchain", "tally"];
+              state.txStatus = `${txA} Committed / ${txB} Rejected`;
+              state.matchingApprovals = 4;
+              state.verification = {
+                cred: "Ordered & Settled",
+                nullifier: nul,
+                seal: sealA,
+                status: `${txA} Accepted; ${txB} Rejected`
+              };
+              setAllValidatorsPhase("Finalized (#1)", 4, 4);
+              state.decisionReason = `Block #1 finalized ${txA}; conflicting ${txB} permanently rejected. Only 1 vote counted.`;
+              state.explanation = {
+                what: `All 4 ledgers committed ${txA} at Block #1; ${txB} was permanently rejected.`,
+                why: "Consensus established a single transaction order, and validation rules rejected the second conflicting transaction.",
+                consensus: "All 4 replicas agree identically without splitting or double-spending.",
+                election: `Provisional Tally increased by exactly +1 (Candidate A: ${state.tallyA}, Candidate B: ${state.tallyB}).`,
+                resolution: "Consensus ordering + deterministic stateful validation prevents race-condition double voting."
+              };
+              addLog("OK", `[Finalization] Block #1 committed ${txA}. Conflicting ${txB} rejected. Tally: A=${state.tallyA}, B=${state.tallyB}.`);
+            }
+          }
+        ];
+      }
+
+      function buildQuorumFailureSteps() {
+        const credId = "CRED-1693";
+        const nul = computeNullifier(credId);
+        const tx1 = "TX-601";
+        const tx2 = "TX-602";
+        const seal1 = computeSeal(tx1, credId, "A", 2);
+        const seal2 = computeSeal(tx2, credId, "B", 2);
+
+        return [
+          {
+            label: "Split Requests (q=2)",
+            run: () => {
+              state.phase = "Request (Unsafe q=2)";
+              state.activeStage = "Request";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["voter", "verification", "transaction"];
+              state.currentTxLabel = `${tx1} (G1) | ${tx2} (G2)`;
+              state.txStatus = "Pending (Unsafe Config)";
+              state.pendingTx = { txId: tx1, credId, candidate: "A", nullifier: nul, seal: seal1 };
+              state.verification = {
+                cred: "Valid (Split Input)",
+                nullifier: nul,
+                seal: `${seal1} vs ${seal2}`,
+                status: "WARNING: Quorum=2!"
+              };
+              setAllValidatorsPhase("Request (q=2)", 0, 0);
+              state.decisionReason = "With quorum misconfigured to 2, partitioned groups {V1, V2} and {V3, V4} receive conflicting proposals.";
+              state.explanation = {
+                what: `{V1, V2} receives ${tx1} and {V3, V4} receives ${tx2} across the partition while required quorum is misconfigured to 2.`,
+                why: "An operator error lowered quorum from 2f + 1 = 3 down to 2.",
+                consensus: "With n = 4 and quorum = 2, two completely disjoint groups of 2 nodes can both satisfy q = 2!",
+                election: "Verified Checkpoint #1 (A=1, B=0) is at risk of splitting.",
+                resolution: "Next: Observe both isolated groups proposing different blocks at Height #2."
+              };
+              addLog("BAD", `[UNSAFE Request] Quorum=2! Group 1 got ${tx1}, Group 2 got ${tx2} across partition.`);
+            }
+          },
+          {
+            label: "Divergent Pre-prepare",
+            run: () => {
+              state.phase = "Pre-prepare (Divergent)";
+              state.activeStage = "Pre-prepare";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["validators", "consensus"];
+              setAllValidatorsPhase("Divergent Proposals", 0, 0);
+              state.decisionReason = "V1 proposes Block #2A (TX-601) in Group 1; V3 proposes Block #2B (TX-602) in Group 2.";
+              state.explanation = {
+                what: "V1 proposes Block #2A to V2 while V3 proposes conflicting Block #2B to V4 at the exact same height #2.",
+                why: "Isolated partitions cannot see each other's proposals.",
+                consensus: "Normally quorum=3 blocks both sides here; with quorum=2, both proposals proceed!",
+                election: "Both blocks are competing to write contradictory election state at Height #2.",
+                resolution: "Next: Each side reaches the unsafe 2-node threshold during Prepare."
+              };
+              addLog("BAD", `[UNSAFE Pre-prepare] V1 proposed #2A (${tx1}) to V2; V3 proposed #2B (${tx2}) to V4.`);
+              spawnPartitionedMessages("PRE-PREPARE", "#dc2626");
+            }
+          },
+          {
+            label: "Unsafe Prepare (2/2)",
+            run: () => {
+              state.phase = "Prepare (Unsafe 2/2)";
+              state.activeStage = "Prepare";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["validators", "consensus"];
+              state.matchingApprovals = 2;
+              setAllValidatorsPhase("Unsafe Prep (2/2)", 2, 0);
+              state.decisionReason = "Both groups collect 2 prepares, falsely passing the misconfigured quorum=2 threshold.";
+              state.explanation = {
+                what: "V1↔V2 reach 2 prepares for Block #2A; V3↔V4 reach 2 prepares for Block #2B.",
+                why: "Because quorum was lowered to 2 (< 2f + 1 = 3), neither group detects that it is only half the network.",
+                consensus: "Safety assumption is broken: two disjoint quorums exist simultaneously.",
+                election: "Critical danger: opposing candidate counts are about to be committed.",
+                resolution: "Next: Both groups proceed to commit conflicting blocks."
+              };
+              addLog("BAD", `[UNSAFE Prepare] Group 1 reached 2/2 for #2A; Group 2 reached 2/2 for #2B (Quorum=2 violated!).`);
+              spawnPartitionedMessages("PREPARE", "#dc2626");
+            }
+          },
+          {
+            label: "Unsafe Dual Commit",
+            run: () => {
+              state.phase = "Commit (Dual Quorum!)";
+              state.activeStage = "Commit";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["consensus"];
+              state.matchingApprovals = 2;
+              setAllValidatorsPhase("Unsafe Comm (2/2)", 2, 2);
+              state.decisionReason = "DANGER: {V1, V2} committed Block #2A and {V3, V4} committed Block #2B simultaneously!";
+              state.explanation = {
+                what: "Group 1 exchanges 2 commits for #2A while Group 2 exchanges 2 commits for #2B.",
+                why: "A quorum of 2 in a 4-node network allows two non-overlapping quorums to approve contradictory blocks.",
+                consensus: "NOT VALID PBFT BEHAVIOR: Safety is about to fail permanently on these unverified branches.",
+                election: "Two halves of the election authority will disagree on who won!",
+                resolution: "Next: Inspect the inconsistent forked ledgers."
+              };
+              addLog("BAD", `[UNSAFE Commit] Group 1 committed #2A & Group 2 committed #2B under invalid Quorum=2.`);
+              spawnPartitionedMessages("COMMIT", "#dc2626");
+            }
+          },
+          {
+            label: "Safety Violated (Fork)",
+            run: () => {
+              commitBlockToValidators(["V1", "V2"], tx1, nul, seal1, "A", "FORK_A", true);
+              commitBlockToValidators(["V3", "V4"], tx2, nul, seal2, "B", "FORK_B", true);
+              state.forked = true;
+              state.forkTallyG1 = { A: 2, B: 0 };
+              state.forkTallyG2 = { A: 1, B: 1 };
+              state.phase = "FORKED [UNSAFE]";
+              state.activeStage = "Finalization";
+              state.stageOutcome = "rejected";
+              state.activeArchNodes = ["blockchain", "tally"];
+              state.txStatus = "Forked (Split-Brain)";
+              state.safetyStatus = "VIOLATED (Ledger Fork!)";
+              state.livenessStatus = "Diverged";
+              state.matchingApprovals = 2;
+              state.validators.forEach(v => {
+                v.phase = (v.id === "V1" || v.id === "V2") ? "Forked (#2A)" : "Forked (#2B)";
+                v.prepareCount = 2;
+                v.commitCount = 2;
+              });
+              state.decisionReason = "SAFETY VIOLATED: V1/V2 hold Block #2A (A=2, B=0) while V3/V4 hold conflicting Block #2B (A=1, B=1).";
+              state.explanation = {
+                what: "Ledgers are now inconsistent: V1 & V2 appended Block #2A; V3 & V4 appended conflicting Block #2B.",
+                why: "Quorum=2 violated PBFT's 2f + 1 = 3 requirement, breaking quorum intersection.",
+                consensus: "Consensus Safety failed! This is an unsafe demonstration, NOT valid PBFT behavior.",
+                election: "Election integrity is compromised — two different provisional tallies exist on official validators!",
+                resolution: "Click 'Restore Quorum (3) & Checkpoint' (or Next Step) to reset to Verified Checkpoint #1, then click 'Restore Network'."
+              };
+              addLog("BAD", `[FORK] SAFETY VIOLATED! V1/V2 at #2A (A=2,B=0) vs V3/V4 at #2B (A=1,B=1).`);
+            }
+          },
+          {
+            label: "Restore Quorum & Checkpoint",
+            run: () => {
+              performQuorumAndCheckpointRestore();
+            }
+          },
+          {
+            label: "Restore Network & Resume",
+            run: () => {
+              performRestoreNetworkSyncAndCommit();
+            }
+          }
+        ];
+      }
+
+      /* =========================================================================
+       * 5. STATE MUTATION & RECOVERY ACTIONS
+       * ========================================================================= */
+      function setAllValidatorsPhase(phase, prep, comm) {
+        state.validators.forEach(v => {
+          v.phase = phase;
+          v.prepareCount = prep;
+          v.commitCount = comm;
+        });
+      }
+
+      function commitBlockToValidators(nodeIds, txId, nullifier, seal, candidate, branchTag, isForked) {
+        nodeIds.forEach(nid => {
+          const val = state.validators.find(v => v.id === nid);
+          if (!val) return;
+          const top = val.ledger[val.ledger.length - 1];
+          const nextHeight = top.height + 1;
+          const hash = computeBlockHash(nextHeight, top.hash, txId, nullifier, seal, branchTag);
+          val.ledger.push({
+            height: nextHeight,
+            txId: txId,
+            nullifier: nullifier,
+            seal: seal,
+            prevHash: top.hash,
+            hash: hash,
+            candidate: candidate,
+            forked: Boolean(isForked),
+            label: isForked ? `UNSAFE FORK (${branchTag})` : "Finalized Block"
+          });
+        });
+      }
+
+      function performQuorumAndCheckpointRestore() {
+        state.quorumRequired = 3;
+        state.forked = false;
+        state.forkTallyG1 = null;
+        state.forkTallyG2 = null;
+
+        // Roll back every validator strictly to last verified checkpoint (#1)
+        state.validators.forEach(v => {
+          v.ledger = state.checkpointBlocks.map(b => ({ ...b }));
+          v.phase = "Checkpoint #1";
+          v.prepareCount = 0;
+          v.commitCount = 0;
+        });
+
+        // Tally returns to Verified Checkpoint #1 state (A=1, B=0)
+        state.tallyA = 1;
+        state.tallyB = 0;
+
+        // Pending valid TX-601 awaits full network restoration under safe Quorum=3
+        const credId = "CRED-1693";
+        const nul = computeNullifier(credId);
+        const seal = computeSeal("TX-601", credId, "A", 2);
+        state.pendingTx = { txId: "TX-601", credId, candidate: "A", nullifier: nul, seal };
+        state.currentTxLabel = "TX-601 (Pending)";
+        state.phase = "Checkpoint Restored";
+        state.activeStage = "Request";
+        state.stageOutcome = "pending";
+        state.activeArchNodes = ["verification", "blockchain"];
+        state.txStatus = "Pending (Quorum=3 Restored)";
+        state.safetyStatus = "Intact (Rolled Back)";
+        state.livenessStatus = state.partitioned ? "Partitioned (Safe)" : "Active";
+        state.matchingApprovals = 0;
+        state.verification = {
+          cred: "Valid (Quorum=3 Restored)",
+          nullifier: nul,
+          seal: seal,
+          status: "Pending Safe Quorum"
+        };
+        state.decisionReason = "Quorum restored to 3 (2f + 1). Unsafe forked blocks #2A/#2B discarded; all nodes rolled back to Verified Checkpoint #1.";
+        state.explanation = {
+          what: "Quorum restored to 3 and all 4 ledgers rolled back to Verified Checkpoint #1 (A=1, B=0).",
+          why: "Conflicting unverified fork blocks #2A and #2B could not both be valid and had to be purged before resuming.",
+          consensus: "With Quorum = 3 restored, the partitioned network will not fork again.",
+          election: "Consistent provisional tally restored to Verified Checkpoint #1 (A: 1, B: 0).",
+          resolution: "Click 'Restore Network' (or Next Step) to reconnect all 4 nodes and safely commit TX-601."
+        };
+        // Keep Scenario 6 step index aligned whether triggered by button or Next Step
+        if (state.scenarioId === "quorum_failure" && state.stepIndex < 6) {
+          state.stepIndex = 6;
+        }
+        addLog("OK", `[Recovery] Quorum restored to 3 (2f+1). Discarded unsafe forks; rolled back V1–V4 to Verified Checkpoint #1.`);
+        renderAll();
+      }
+
+      function performRestoreNetworkSyncAndCommit() {
+        if (state.quorumRequired < 3 || state.forked) {
+          state.decisionReason = "Cannot safely restore & resume while Quorum=2 or ledgers are forked! Click 'Restore Quorum (3) & Checkpoint' first.";
+          addLog("BAD", `[Blocked] Cannot resume network until Quorum=3 and Verified Checkpoint are restored.`);
+          renderAll();
+          return;
+        }
+
+        state.partitioned = false;
+        state.validators.forEach(v => {
+          if (v.id !== state.maliciousId) v.status = "honest";
+        });
+
+        addLog("INFO", `[Network Restored] Reconnected links between {V1, V2} and {V3, V4}.`);
+        addLog("OK", `[Sync Verified] All 4 nodes verified matching checkpoint height #${state.checkpointHeight} (${state.checkpointBlocks[state.checkpointBlocks.length - 1].hash}).`);
+
+        if (!state.pendingTx) {
+          const cfg = SCENARIO_CONFIG[state.scenarioId];
+          const baseHeight = state.validators[0].ledger.length - 1;
+          state.steps = buildNormalConsensusSteps(cfg.defaultCred, cfg.defaultCandidate, "TX-" + (state.txCounter + 1), baseHeight);
+          state.stepIndex = 0;
+          state.phase = "Synchronized";
+          state.activeStage = "Finalization";
+          state.stageOutcome = "success";
+          state.safetyStatus = "Intact";
+          state.livenessStatus = "Active";
+          setAllValidatorsPhase("Synced", 0, 0);
+          state.decisionReason = "Network reconnected and all 4 ledgers verified synchronized. Ready to run consensus.";
+          renderAll();
+          return;
+        }
+
+        const p = state.pendingTx;
+        const baseHeight = state.validators[0].ledger.length - 1;
+        const recoverySteps = buildNormalConsensusSteps(p.credId, p.candidate, p.txId, baseHeight);
+
+        // Replace remaining playback with synchronized recovery consensus steps and run cleanly
+        state.steps = recoverySteps;
+        state.stepIndex = 0;
+        addLog("INFO", `[Retry] Retrying pending transaction ${p.txId} across restored 4-node network.`);
+        startAutoPlay();
+      }
+
+      function handleManualSubmitVote() {
+        if (state.isPlaying) {
+          stopTimers();
+          state.isPlaying = false;
+          state.isPaused = false;
+        }
+
+        if (state.forked || state.quorumRequired < 3) {
+          state.decisionReason = "Consensus is in an unsafe forked/misconfigured state. Click 'Restore Quorum (3) & Checkpoint' before submitting votes.";
+          addLog("BAD", `[Submission Blocked] Restore Quorum=3 & Verified Checkpoint before submitting new ballots.`);
+          renderAll();
+          return;
+        }
+
+        if (state.partitioned && state.pendingTx) {
+          state.decisionReason = `Transaction ${state.pendingTx.txId} is already pending during partition. Click 'Restore Network' to resolve it first.`;
+          addLog("WARN", `[Submission Held] ${state.pendingTx.txId} already pending while partitioned. Restore network first.`);
+          renderAll();
+          return;
+        }
+
+        const credId = document.getElementById("voter-select").value;
+        const candRadio = document.querySelector('input[name="candidate"]:checked');
+        const candidate = candRadio ? candRadio.value : "A";
+        const nul = computeNullifier(credId);
+
+        state.txCounter += 1;
+        const txId = "TX-" + state.txCounter;
+        const seal = computeSeal(txId, credId, candidate, state.txCounter);
+
+        // Check duplicate vote against committed spent nullifiers!
+        if (state.spentNullifiers.has(nul)) {
+          state.steps = [
+            {
+              label: "Duplicate Rejected",
+              run: () => {
+                state.rejectedCount += 1;
+                state.currentTxLabel = txId;
+                state.phase = "Rejected";
+                state.activeStage = "Request";
+                state.stageOutcome = "rejected";
+                state.activeArchNodes = ["voter", "verification"];
+                state.txStatus = "Rejected (Duplicate)";
+                state.matchingApprovals = 0;
+                state.verification = {
+                  cred: "Valid Signature",
+                  nullifier: nul,
+                  seal: seal,
+                  status: "REJECTED — Already Spent!"
+                };
+                setAllValidatorsPhase("Rejected Tx", 0, 0);
+                state.decisionReason = `Manual vote ${txId} rejected: nullifier ${nul} (${credId}) was already spent in a committed block.`;
+                state.explanation = {
+                  what: `Submitted ballot ${txId} using ${credId}, which was rejected by the verification layer.`,
+                  why: `Nullifier ${nul} already exists in the spent-credential registry.`,
+                  consensus: "No PBFT consensus round started; existing ledgers untouched.",
+                  election: `Vote totals remain unchanged (A: ${state.tallyA}, B: ${state.tallyB}).`,
+                  resolution: "Select an unspent voter credential to cast a new valid ballot."
+                };
+                addLog("BAD", `[Rejected] Manual vote ${txId} rejected: duplicate nullifier ${nul}. Tally unchanged.`);
+              }
+            }
+          ];
+          state.stepIndex = 0;
+          executeNextStep();
+          return;
+        }
+
+        const baseHeight = state.validators[0].ledger.length - 1;
+        if (state.partitioned) {
+          state.steps = buildPartitionSteps(credId, candidate, txId);
+        } else if (state.maliciousId === "V4") {
+          state.steps = buildByzantineSteps(credId, candidate, txId, baseHeight);
+        } else {
+          state.steps = buildNormalConsensusSteps(credId, candidate, txId, baseHeight);
+        }
+
+        state.stepIndex = 0;
+        startAutoPlay();
+      }
+
+      /* =========================================================================
+       * 6. PLAYBACK, STEPPER & PACKET ANIMATION ENGINE
+       * ========================================================================= */
+      function buildPresetSteps(id) {
+        const cfg = SCENARIO_CONFIG[id];
+        if (id === "normal") return buildNormalConsensusSteps(cfg.defaultCred, cfg.defaultCandidate, "TX-101", 0);
+        if (id === "partition") return buildPartitionSteps(cfg.defaultCred, cfg.defaultCandidate, "TX-201");
+        if (id === "byzantine") return buildByzantineSteps(cfg.defaultCred, cfg.defaultCandidate, "TX-301", 0);
+        if (id === "double_vote") return buildDoubleVoteSteps();
+        if (id === "conflict") return buildConflictingTxSteps();
+        if (id === "quorum_failure") return buildQuorumFailureSteps();
+        return [];
+      }
+
+      function executeNextStep() {
+        if (state.stepIndex >= state.steps.length) return false;
+        const stepObj = state.steps[state.stepIndex];
+        state.stepIndex += 1;
+        stepObj.run();
+        renderAll();
+        return true;
+      }
+
+      function stopTimers() {
+        if (autoPlayTimer) {
+          clearTimeout(autoPlayTimer);
+          autoPlayTimer = null;
+        }
+      }
+
+      function scheduleNextAutoStep() {
+        stopTimers();
+        if (!state.isPlaying || state.isPaused) return;
+
+        // In Scenario 6, pause automatically at Step 5 (Forked state) so students examine the failure before recovery
+        if (state.scenarioId === "quorum_failure" && state.stepIndex === 5 && state.forked) {
+          state.isPlaying = false;
+          state.isPaused = false;
+          renderControls();
+          return;
+        }
+
+        if (state.stepIndex >= state.steps.length) {
+          state.isPlaying = false;
+          state.isPaused = false;
+          renderControls();
+          return;
+        }
+
+        const delayMs = Math.round(1350 / state.speed);
+        autoPlayTimer = setTimeout(() => {
+          if (!state.isPlaying || state.isPaused) return;
+          const advanced = executeNextStep();
+          if (advanced && state.stepIndex < state.steps.length &&
+              !(state.scenarioId === "quorum_failure" && state.stepIndex === 5 && state.forked)) {
+            scheduleNextAutoStep();
+          } else {
+            state.isPlaying = false;
+            state.isPaused = false;
+            renderControls();
+          }
+        }, delayMs);
+      }
+
+      function startAutoPlay() {
+        stopTimers();
+        if (state.stepIndex >= state.steps.length) {
+          // Re-run from scratch for a clean replay
+          initScenarioState(state.scenarioId);
+        }
+        state.isPlaying = true;
+        state.isPaused = false;
+        executeNextStep();
+        scheduleNextAutoStep();
+        renderControls();
+      }
+
+      function togglePauseResume() {
+        if (!state.isPlaying) return;
+        state.isPaused = !state.isPaused;
+        if (!state.isPaused) {
+          scheduleNextAutoStep();
+        } else {
+          stopTimers();
+        }
+        renderControls();
+      }
+
+      /* SVG Packet Animation Helpers */
+      function getNodeCenter(id) {
+        const centers = {
+          V1: { x: 143.5, y: 86 },
+          V2: { x: 496.5, y: 86 },
+          V3: { x: 143.5, y: 344 },
+          V4: { x: 496.5, y: 344 }
+        };
+        return centers[id];
+      }
+
+      function getEdgeEndpoints(fromId, toId) {
+        const link = LINKS.find(l => (l.a === fromId && l.b === toId) || (l.a === toId && l.b === fromId));
+        if (!link) return null;
+        if (link.a === fromId) {
+          return { x1: link.x1, y1: link.y1, x2: link.x2, y2: link.y2, crossPartition: link.crossPartition };
+        }
+        return { x1: link.x2, y1: link.y2, x2: link.x1, y2: link.y1, crossPartition: link.crossPartition };
+      }
+
+      function clearPackets() {
+        activePackets = [];
+        if (packetRafId) {
+          cancelAnimationFrame(packetRafId);
+          packetRafId = null;
+        }
+        const layer = document.getElementById("svg-packets-layer");
+        if (layer) layer.innerHTML = "";
+      }
+
+      function addPacket(fromId, toId, color, label) {
+        const ep = getEdgeEndpoints(fromId, toId);
+        if (!ep) return;
+        const blocked = state.partitioned && ep.crossPartition;
+        activePackets.push({
+          x1: ep.x1,
+          y1: ep.y1,
+          x2: ep.x2,
+          y2: ep.y2,
+          color: blocked ? "#6b7280" : color,
+          blocked: blocked,
+          label: label,
+          progress: 0
+        });
+      }
+
+      function spawnBroadcastFrom(fromId, label, color) {
+        clearPackets();
+        ["V1", "V2", "V3", "V4"].forEach(toId => {
+          if (toId !== fromId) addPacket(fromId, toId, color, label);
+        });
+        runPacketAnimation();
+      }
+
+      function spawnAllToAll(label, color) {
+        clearPackets();
+        const ids = ["V1", "V2", "V3", "V4"];
+        ids.forEach(a => {
+          ids.forEach(b => {
+            if (a !== b) addPacket(a, b, color, label);
+          });
+        });
+        runPacketAnimation();
+      }
+
+      function spawnPartitionedMessages(label, color) {
+        clearPackets();
+        // Inside Group 1 & Group 2
+        addPacket("V1", "V2", color, label);
+        addPacket("V2", "V1", color, label);
+        addPacket("V3", "V4", color, label);
+        addPacket("V4", "V3", color, label);
+        // Blocked cross-partition attempts
+        addPacket("V1", "V3", color, "BLOCKED");
+        addPacket("V2", "V4", color, "BLOCKED");
+        addPacket("V3", "V1", color, "BLOCKED");
+        addPacket("V4", "V2", color, "BLOCKED");
+        runPacketAnimation();
+      }
+
+      function spawnHonestWithByzantine(label, color) {
+        clearPackets();
+        const honest = ["V1", "V2", "V3"];
+        honest.forEach(a => {
+          honest.forEach(b => {
+            if (a !== b) addPacket(a, b, color, label);
+          });
+        });
+        // Malicious V4 broadcasts forged red packets to honest nodes
+        honest.forEach(b => {
+          addPacket("V4", b, "#dc2626", "FORGED");
+        });
+        runPacketAnimation();
+      }
+
+      function runPacketAnimation() {
+        lastTickTime = performance.now();
+        packetClock = 0;
+
+        function tick(now) {
+          const dt = now - lastTickTime;
+          lastTickTime = now;
+
+          if (!state.isPaused) {
+            const duration = 850 / state.speed;
+            packetClock += dt / duration;
+          }
+
+          const layer = document.getElementById("svg-packets-layer");
+          if (!layer) return;
+
+          if (packetClock >= 1.15) {
+            layer.innerHTML = "";
+            activePackets = [];
+            packetRafId = null;
+            return;
+          }
+
+          const t = Math.min(packetClock, 1);
+          let html = "";
+          activePackets.forEach(pkt => {
+            let cx, cy;
+            if (pkt.blocked) {
+              // Travel from start toward partition boundary y=215, stall at midpoint
+              const midT = Math.min(t * 1.4, 0.5);
+              cx = pkt.x1 + (pkt.x2 - pkt.x1) * midT;
+              cy = pkt.y1 + (pkt.y2 - pkt.y1) * midT;
+              html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#9ca3af" stroke="#374151" stroke-width="1.2"></circle>`;
+              if (midT >= 0.48) {
+                html += `<text x="${cx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">X</text>`;
+              }
+            } else {
+              cx = pkt.x1 + (pkt.x2 - pkt.x1) * t;
+              cy = pkt.y1 + (pkt.y2 - pkt.y1) * t;
+              html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="${pkt.color}" stroke="#ffffff" stroke-width="1.2"></circle>`;
+            }
+          });
+          layer.innerHTML = html;
+          packetRafId = requestAnimationFrame(tick);
+        }
+
+        if (packetRafId) cancelAnimationFrame(packetRafId);
+        packetRafId = requestAnimationFrame(tick);
+      }
+
+      /* =========================================================================
+       * 7. DOM RENDERING FUNCTIONS
+       * ========================================================================= */
+      function addLog(level, message) {
+        const idx = String(state.logs.length + 1).padStart(2, "0");
+        state.logs.push({ idx, level, message });
+      }
+
+      function setCandidateSelection(cand) {
+        const radioA = document.querySelector('input[name="candidate"][value="A"]');
+        const radioB = document.querySelector('input[name="candidate"][value="B"]');
+        const optA = document.getElementById("opt-cand-a");
+        const optB = document.getElementById("opt-cand-b");
+        if (cand === "B") {
+          radioB.checked = true;
+          optB.classList.add("selected");
+          optA.classList.remove("selected");
+        } else {
+          radioA.checked = true;
+          optA.classList.add("selected");
+          optB.classList.remove("selected");
+        }
+      }
+
+      function renderAll() {
+        renderHeaderAndScenario();
+        renderControls();
+        renderArchitectureAndStages();
+        renderVotingApp();
+        renderNetworkSvg();
+        renderConsensusStatus();
+        renderTallyAndAudit();
+        renderEventLog();
+        renderLedgers();
+      }
+
+      function renderHeaderAndScenario() {
+        const cfg = SCENARIO_CONFIG[state.scenarioId];
+        document.getElementById("scenario-objective").textContent = cfg.objective;
+        document.getElementById("scenario-select").value = state.scenarioId;
+
+        document.querySelectorAll(".scenario-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.scenario === state.scenarioId);
+        });
+
+        const unsafeBanner = document.getElementById("unsafe-banner");
+        unsafeBanner.classList.toggle("visible", state.quorumRequired < 3 || state.forked);
+
+        const qChip = document.getElementById("quorum-chip");
+        if (state.quorumRequired < 3) {
+          qChip.className = "param-chip unsafe";
+          qChip.innerHTML = `Required Commit Quorum: <strong>${state.quorumRequired} [UNSAFE &lt; 3]</strong>`;
+        } else {
+          qChip.className = "param-chip";
+          qChip.innerHTML = `Required Commit Quorum: <strong>2f + 1 = 3</strong>`;
+        }
+      }
+
+      function renderControls() {
+        const total = state.steps.length;
+        document.getElementById("step-counter").textContent = `Step ${state.stepIndex} / ${total}`;
+
+        const btnRun = document.getElementById("btn-run");
+        const btnNext = document.getElementById("btn-next");
+        const btnPause = document.getElementById("btn-pause");
+        const btnRestoreNet = document.getElementById("btn-restore-network");
+        const btnRestoreQuorum = document.getElementById("btn-restore-quorum");
+
+        btnRun.textContent = (state.stepIndex >= total && total > 0) ? "Replay Simulation" : "Run Simulation";
+        btnNext.disabled = state.stepIndex >= total;
+
+        btnPause.disabled = !state.isPlaying;
+        btnPause.textContent = state.isPaused ? "Resume" : "Pause";
+
+        // Restore Network enabled whenever partitioned
+        btnRestoreNet.disabled = !state.partitioned;
+
+        // Restore Quorum & Checkpoint enabled in Scenario 6 whenever quorum < 3 or forked
+        const needsQuorumFix = state.quorumRequired < 3 || state.forked;
+        btnRestoreQuorum.disabled = !needsQuorumFix;
+      }
+
+      function renderArchitectureAndStages() {
+        const archIds = ["voter", "verification", "transaction", "validators", "consensus", "blockchain", "tally"];
+        archIds.forEach(id => {
+          const g = document.getElementById("arch-node-" + id);
+          if (!g) return;
+          const rect = g.querySelector("rect");
+          const isActive = state.activeArchNodes.includes(id);
+          if (isActive) {
+            rect.setAttribute("fill", state.stageOutcome === "rejected" ? "#fee2e2" : state.stageOutcome === "pending" ? "#fef3c7" : "#eff6ff");
+            rect.setAttribute("stroke", state.stageOutcome === "rejected" ? "#dc2626" : state.stageOutcome === "pending" ? "#d97706" : "#1d4ed8");
+            rect.setAttribute("stroke-width", "2");
+          } else {
+            rect.setAttribute("fill", "#ffffff");
+            rect.setAttribute("stroke", "#94a3b8");
+            rect.setAttribute("stroke-width", "1.2");
+          }
+        });
+
+        document.querySelectorAll(".stage-box").forEach(el => {
+          el.className = "stage-box";
+          if (el.dataset.stage === state.activeStage) {
+            el.classList.add(state.stageOutcome || "active");
+          }
+        });
+      }
+
+      function renderVotingApp() {
+        const sel = document.getElementById("voter-select");
+        const currentVal = sel.value || SCENARIO_CONFIG[state.scenarioId].defaultCred;
+        sel.innerHTML = "";
+        VOTERS.forEach(v => {
+          const opt = document.createElement("option");
+          opt.value = v.credId;
+          const isSpent = state.spentNullifiers.has(computeNullifier(v.credId));
+          opt.textContent = isSpent ? `${v.label} [Voted]` : `${v.label} [Eligible]`;
+          sel.appendChild(opt);
+        });
+        sel.value = currentVal;
+
+        document.getElementById("verif-cred").textContent = state.verification.cred;
+        document.getElementById("verif-nullifier").textContent = state.verification.nullifier;
+        document.getElementById("verif-seal").textContent = state.verification.seal;
+        const statusEl = document.getElementById("verif-status");
+        statusEl.textContent = state.verification.status;
+        statusEl.style.color = state.verification.status.includes("REJECTED") || state.verification.status.includes("WARNING")
+          ? "var(--red-text)"
+          : state.verification.status.includes("Passed")
+            ? "var(--green-text)"
+            : "var(--text-primary)";
+      }
+
+      function renderNetworkSvg() {
+        const topoLabel = document.getElementById("network-topology-label");
+        if (state.partitioned) {
+          topoLabel.textContent = "Partitioned: {V1, V2} | {V3, V4} (Links Severed)";
+        } else if (state.maliciousId) {
+          topoLabel.textContent = `Connected Mesh (3 Honest, 1 Malicious: ${state.maliciousId})`;
+        } else {
+          topoLabel.textContent = "Connected Mesh (4/4 Honest Online)";
+        }
+
+        // Partition boundary visibility
+        document.getElementById("svg-partition-layer").style.display = state.partitioned ? "block" : "none";
+
+        // Links rendering
+        const linksLayer = document.getElementById("svg-links-layer");
+        let linksHtml = "";
+        LINKS.forEach(link => {
+          const broken = state.partitioned && link.crossPartition;
+          const involvesMalicious = state.maliciousId && (link.a === state.maliciousId || link.b === state.maliciousId);
+          let stroke = "#94a3b8";
+          let dash = "";
+          let width = "1.8";
+
+          if (broken) {
+            stroke = "#9ca3af";
+            dash = "5 5";
+            width = "1.5";
+          } else if (involvesMalicious) {
+            stroke = "#fca5a5";
+            dash = "4 3";
+            width = "1.8";
+          } else if (state.phase === "Finalized") {
+            stroke = "#16a34a";
+            width = "2";
+          }
+
+          linksHtml += `<line x1="${link.x1}" y1="${link.y1}" x2="${link.x2}" y2="${link.y2}" stroke="${stroke}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""}></line>`;
+
+          if (broken) {
+            const mx = (link.x1 + link.x2) / 2;
+            const my = (link.y1 + link.y2) / 2;
+            linksHtml += `<circle cx="${mx}" cy="${my}" r="7" fill="#ffffff" stroke="#dc2626" stroke-width="1.2"></circle>`;
+            linksHtml += `<text x="${mx}" y="${my + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626">x</text>`;
+          }
+        });
+        linksLayer.innerHTML = linksHtml;
+
+        // Nodes rendering
+        const nodesLayer = document.getElementById("svg-nodes-layer");
+        let nodesHtml = "";
+        state.validators.forEach((v, idx) => {
+          const meta = VALIDATOR_META[idx];
+          const x = meta.x;
+          const y = meta.y;
+          const heightVal = v.ledger.length - 1;
+          const isForkedNode = state.forked;
+
+          let borderColor = "#16a34a";
+          let headerBg = "#f0fdf4";
+          let badgeBg = "#dcfce7";
+          let badgeBorder = "#16a34a";
+          let badgeText = "#14532d";
+          let statusLabel = "Honest";
+
+          if (v.status === "malicious") {
+            borderColor = "#dc2626";
+            headerBg = "#fef2f2";
+            badgeBg = "#fee2e2";
+            badgeBorder = "#dc2626";
+            badgeText = "#7f1d1d";
+            statusLabel = "Malicious (Byzantine)";
+          } else if (v.status === "disconnected") {
+            borderColor = "#6b7280";
+            headerBg = "#f3f4f6";
+            badgeBg = "#e5e7eb";
+            badgeBorder = "#6b7280";
+            badgeText = "#374151";
+            const grp = (v.id === "V1" || v.id === "V2") ? "Group 1" : "Group 2";
+            statusLabel = `Disconnected (${grp})`;
+          }
+
+          if (isForkedNode) {
+            borderColor = "#dc2626";
+            headerBg = "#fef2f2";
+          } else if (v.phase.includes("Pending") || v.phase.includes("Halted")) {
+            borderColor = "#d97706";
+          }
+
+          const approvalDisplay = `Prep ${v.prepareCount} | Comm ${v.commitCount} (Req ${state.quorumRequired})`;
+
+          nodesHtml += `
+            <g>
+              <rect x="${x}" y="${y}" width="255" height="132" rx="3" fill="#ffffff" stroke="${borderColor}" stroke-width="2"></rect>
+              <rect x="${x + 1}" y="${y + 1}" width="253" height="27" rx="2" fill="${headerBg}" stroke="none"></rect>
+              <line x1="${x}" y1="${y + 28}" x2="${x + 255}" y2="${y + 28}" stroke="#d0d7de" stroke-width="1"></line>
+
+              <text x="${x + 10}" y="${y + 18.5}" font-size="11.5" font-weight="700" fill="#111827">${v.id} — ${v.org}</text>
+              <text x="${x + 246}" y="${y + 18}" text-anchor="end" font-size="9" font-weight="700" fill="#4b5563">[${v.role}]</text>
+
+              <rect x="${x + 10}" y="${y + 36}" width="235" height="20" rx="2" fill="${badgeBg}" stroke="${badgeBorder}" stroke-width="1"></rect>
+              <text x="${x + 17}" y="${y + 50}" font-size="11" font-weight="700" fill="${badgeText}">Status: ${statusLabel}</text>
+
+              <text x="${x + 10}" y="${y + 74}" font-size="11.5" fill="#374151">
+                <tspan font-weight="700">Phase:</tspan> ${v.phase}
+              </text>
+              <text x="${x + 10}" y="${y + 94}" font-size="11" fill="#374151">
+                <tspan font-weight="700">Approvals:</tspan> ${approvalDisplay}
+              </text>
+              <text x="${x + 10}" y="${y + 114}" font-size="11.5" font-family="ui-monospace, Menlo, Consolas, monospace" fill="#111827">
+                Committed Height: #${heightVal}
+              </text>
+            </g>
+          `;
+        });
+        nodesLayer.innerHTML = nodesHtml;
+      }
+
+      function renderConsensusStatus() {
+        document.getElementById("active-tx-badge").textContent = state.currentTxLabel;
+        document.getElementById("stat-phase").textContent = state.phase;
+        document.getElementById("stat-approvals").textContent = `${state.matchingApprovals} (Req: ${state.quorumRequired})`;
+
+        const qEl = document.getElementById("stat-quorum");
+        qEl.textContent = state.quorumRequired < 3 ? `${state.quorumRequired} [UNSAFE]` : "3 (2f + 1)";
+        qEl.style.color = state.quorumRequired < 3 ? "var(--red-text)" : "var(--text-primary)";
+
+        const txEl = document.getElementById("stat-tx-status");
+        txEl.textContent = state.txStatus;
+        txEl.style.color = state.txStatus.includes("Committed") ? "var(--green-text)"
+          : (state.txStatus.includes("Rejected") || state.txStatus.includes("Forked")) ? "var(--red-text)"
+          : state.txStatus.includes("Pending") ? "var(--amber-text)" : "var(--text-primary)";
+
+        const safetyCell = document.getElementById("cell-safety");
+        const safetyEl = document.getElementById("stat-safety");
+        safetyEl.textContent = state.safetyStatus;
+        safetyCell.className = "metric-cell " + (state.forked || state.quorumRequired < 3 ? "badge-bad" : "badge-ok");
+
+        const liveCell = document.getElementById("cell-liveness");
+        const liveEl = document.getElementById("stat-liveness");
+        liveEl.textContent = state.livenessStatus;
+        liveCell.className = "metric-cell " + (state.livenessStatus.includes("Active") ? "badge-ok"
+          : state.livenessStatus.includes("Diverged") ? "badge-bad" : "badge-warn");
+
+        document.getElementById("decision-reason").innerHTML = `<strong>Decision Reason:</strong> ${state.decisionReason}`;
+
+        document.getElementById("exp-what").textContent = state.explanation.what;
+        document.getElementById("exp-why").textContent = state.explanation.why;
+        document.getElementById("exp-consensus").textContent = state.explanation.consensus;
+        document.getElementById("exp-election").textContent = state.explanation.election;
+        document.getElementById("exp-resolution").textContent = state.explanation.resolution;
+      }
+
+      function renderTallyAndAudit() {
+        const forkBox = document.getElementById("fork-tally-box");
+        const totalVotes = state.tallyA + state.tallyB;
+
+        if (state.forked && state.forkTallyG1 && state.forkTallyG2) {
+          forkBox.style.display = "grid";
+          document.getElementById("fork-tally-g1").textContent = `Candidate A: ${state.forkTallyG1.A} | Candidate B: ${state.forkTallyG1.B}`;
+          document.getElementById("fork-tally-g2").textContent = `Candidate A: ${state.forkTallyG2.A} | Candidate B: ${state.forkTallyG2.B}`;
+          document.getElementById("tally-certification-label").textContent = "FORKED STATE — NO VALID AGGREGATE TALLY";
+          document.getElementById("tally-certification-label").style.color = "var(--red-text)";
+        } else {
+          forkBox.style.display = "none";
+          document.getElementById("tally-certification-label").textContent = "Provisional Aggregate Totals (Not Final Certified Result)";
+          document.getElementById("tally-certification-label").style.color = "var(--text-muted)";
+        }
+
+        const pctA = totalVotes > 0 ? Math.round((state.tallyA / totalVotes) * 100) : 0;
+        const pctB = totalVotes > 0 ? Math.round((state.tallyB / totalVotes) * 100) : 0;
+
+        document.getElementById("tally-a-val").textContent = `${state.tallyA} vote${state.tallyA === 1 ? "" : "s"}`;
+        document.getElementById("tally-b-val").textContent = `${state.tallyB} vote${state.tallyB === 1 ? "" : "s"}`;
+        document.getElementById("tally-a-bar").style.width = `${pctA}%`;
+        document.getElementById("tally-b-bar").style.width = `${pctB}%`;
+
+        document.getElementById("audit-committed").textContent = totalVotes;
+        document.getElementById("audit-pending").textContent = state.pendingTx ? 1 : 0;
+        document.getElementById("audit-rejected").textContent = state.rejectedCount;
+
+        const syncEl = document.getElementById("audit-sync");
+        const heights = state.validators.map(v => v.ledger[v.ledger.length - 1].hash);
+        const allSame = heights.every(h => h === heights[0]);
+        if (state.forked) {
+          syncEl.textContent = "FORKED";
+          syncEl.style.color = "var(--red-text)";
+        } else if (!allSame) {
+          syncEl.textContent = "3/4 Synced";
+          syncEl.style.color = "var(--amber-text)";
+        } else {
+          syncEl.textContent = "Synced";
+          syncEl.style.color = "var(--green-text)";
+        }
+      }
+
+      function renderEventLog() {
+        const container = document.getElementById("event-log");
+        let html = "";
+        state.logs.forEach(entry => {
+          const cls = entry.level === "OK" ? "log-ok"
+            : entry.level === "WARN" ? "log-warn"
+            : entry.level === "BAD" ? "log-bad" : "log-info";
+          html += `<div class="log-entry ${cls}">[${entry.idx}] ${entry.message}</div>`;
+        });
+        container.innerHTML = html;
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function renderLedgers() {
+        const grid = document.getElementById("ledgers-grid");
+        const primaryTopHash = state.validators[0].ledger[state.validators[0].ledger.length - 1].hash;
+        let html = "";
+
+        state.validators.forEach(v => {
+          const topBlock = v.ledger[v.ledger.length - 1];
+          let tagText = `Synced (#${topBlock.height})`;
+          let tagCls = "badge-ok";
+
+          if (state.forked) {
+            tagText = `Forked (#${topBlock.height})`;
+            tagCls = "badge-bad";
+          } else if (v.status === "malicious" && topBlock.hash !== primaryTopHash) {
+            tagText = `Diverged (#${topBlock.height})`;
+            tagCls = "badge-bad";
+          } else if (topBlock.hash !== primaryTopHash) {
+            tagText = `Behind (#${topBlock.height})`;
+            tagCls = "badge-warn";
+          }
+
+          let blocksHtml = "";
+          v.ledger.forEach(blk => {
+            const blkCls = blk.height === 0 ? "block-card genesis"
+              : blk.forked ? "block-card forked" : "block-card";
+            blocksHtml += `
+              <div class="${blkCls}">
+                <div class="block-card-top">
+                  <span>Block #${blk.height} ${blk.forked ? "[FORK]" : ""}</span>
+                  <span>${blk.txId}</span>
+                </div>
+                <div class="block-field" title="${blk.nullifier}">Nullifier: ${blk.nullifier}</div>
+                <div class="block-field" title="${blk.seal}">Sealed Vote: ${blk.seal}</div>
+                <div class="block-field" title="${blk.prevHash}">Prev Hash: ${blk.prevHash}</div>
+                <div class="block-field" title="${blk.hash}">Block Hash: ${blk.hash}</div>
+              </div>
+            `;
+          });
+
+          html += `
+            <div class="ledger-col">
+              <div class="ledger-col-header">
+                <span>${v.id} · ${v.org}</span>
+                <span class="ledger-sync-tag ${tagCls}">${tagText}</span>
+              </div>
+              <div class="ledger-blocks">${blocksHtml}</div>
+            </div>
+          `;
+        });
+
+        grid.innerHTML = html;
+      }
+
+      /* =========================================================================
+       * 8. EVENT BINDINGS & INITIALIZATION
+       * ========================================================================= */
+      document.querySelectorAll(".scenario-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          initScenarioState(btn.dataset.scenario);
+        });
+      });
+
+      document.getElementById("scenario-select").addEventListener("change", e => {
+        initScenarioState(e.target.value);
+      });
+
+      document.getElementById("btn-run").addEventListener("click", () => {
+        startAutoPlay();
+      });
+
+      document.getElementById("btn-next").addEventListener("click", () => {
+        if (state.isPlaying) {
+          stopTimers();
+          state.isPlaying = false;
+          state.isPaused = false;
+        }
+        executeNextStep();
+      });
+
+      document.getElementById("btn-pause").addEventListener("click", () => {
+        togglePauseResume();
+      });
+
+      document.getElementById("btn-restore-network").addEventListener("click", () => {
+        if (state.isPlaying) {
+          stopTimers();
+          state.isPlaying = false;
+          state.isPaused = false;
+        }
+        performRestoreNetworkSyncAndCommit();
+      });
+
+      document.getElementById("btn-restore-quorum").addEventListener("click", () => {
+        if (state.isPlaying) {
+          stopTimers();
+          state.isPlaying = false;
+          state.isPaused = false;
+        }
+        performQuorumAndCheckpointRestore();
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        initScenarioState(state.scenarioId);
+      });
+
+      document.getElementById("speed-select").addEventListener("change", e => {
+        state.speed = Number(e.target.value) || 1;
+        if (state.isPlaying && !state.isPaused) {
+          scheduleNextAutoStep();
+        }
+      });
+
+      document.querySelectorAll('input[name="candidate"]').forEach(radio => {
+        radio.addEventListener("change", e => {
+          setCandidateSelection(e.target.value);
+        });
+      });
+
+      document.getElementById("btn-submit-vote").addEventListener("click", () => {
+        handleManualSubmitVote();
+      });
+
+      // Initialize default Scenario 1 on load
+      initScenarioState("normal");
+    })();
+  </script>
+</body>
+</html>
